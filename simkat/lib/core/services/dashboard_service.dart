@@ -5,6 +5,7 @@ class DashboardService {
   static const String _endpointKetuaRT = '/ketua-rt/dashboard';
   static const String _endpointWargaPJ = '/warga-pj/dashboard';
   static const String _endpointWargaBiasa = '/warga-biasa/dashboard';
+  static const String _endpointWargaPJIuran = '/warga-pj-iuran/dashboard';
 
   static Future<String> _getToken() async {
     final token = await AuthService.getToken();
@@ -22,6 +23,8 @@ class DashboardService {
         return _endpointKetuaRT;
       case 'warga_pj_kegiatan_dan_jadwal_ronda':
         return _endpointWargaPJ;
+      case 'warga_pj_iuran_dan_denda_ronda':
+        return _endpointWargaPJIuran;
       case 'warga_biasa':
       default:
         return _endpointWargaBiasa;

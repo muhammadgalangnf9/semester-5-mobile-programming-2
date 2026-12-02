@@ -42,6 +42,12 @@ class Sidebar extends StatelessWidget {
       'icon': Icons.calendar_month_outlined,
     },
     {'title': 'Kegiatan', 'key': 'kegiatan', 'icon': Icons.event_note_outlined},
+    {'title': 'Iuran', 'key': 'iuran', 'icon': Icons.payments_outlined},
+    {
+      'title': 'Denda Ronda',
+      'key': 'denda_ronda',
+      'icon': Icons.local_police_outlined,
+    },
   ];
 
   static const Map<String, String> _menuRoutes = {
@@ -50,6 +56,8 @@ class Sidebar extends StatelessWidget {
     'pengumuman': '/pengumuman',
     'jadwal_ronda': '/jadwal-ronda',
     'kegiatan': '/kegiatan',
+    'iuran': '/iuran',
+    'denda_ronda': '/denda-ronda',
   };
 
   Map<String, dynamic> get akses {
@@ -61,6 +69,16 @@ class Sidebar extends StatelessWidget {
   }
 
   bool memilikiAkses(String menu, String tindakan) {
+    final role = pengguna['role']?.toString();
+    if (menu == 'denda_ronda' && tindakan == 'read') {
+      return const {
+        'ketua_rt',
+        'warga_pj_kegiatan_dan_jadwal_ronda',
+        'warga_pj_iuran_dan_denda_ronda',
+        'warga_biasa',
+      }.contains(role);
+    }
+
     final izinMenu = akses[menu];
     if (izinMenu is List) {
       return izinMenu.contains(tindakan);
@@ -71,9 +89,18 @@ class Sidebar extends StatelessWidget {
       if (role == null) return false;
       // kelola_warga: hanya ketua_rt
       if (menu == 'kelola_warga') return role == 'ketua_rt';
+      if (menu == 'denda_ronda') {
+        return const {
+          'ketua_rt',
+          'warga_pj_kegiatan_dan_jadwal_ronda',
+          'warga_pj_iuran_dan_denda_ronda',
+          'warga_biasa',
+        }.contains(role);
+      }
       // Semua role valid boleh lihat menu utama (kecuali kelola_warga)
       return role == 'ketua_rt' ||
           role == 'warga_pj_kegiatan_dan_jadwal_ronda' ||
+          role == 'warga_pj_iuran_dan_denda_ronda' ||
           role == 'warga_biasa';
     }
     return false;

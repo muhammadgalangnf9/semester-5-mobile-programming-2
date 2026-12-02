@@ -17,6 +17,8 @@ class PenggunaAksesTest extends TestCase
             'pengumuman' => ['read'],
             'jadwal_ronda' => ['read'],
             'kegiatan' => ['read', 'approve'],
+            'iuran' => ['read'],
+            'denda_ronda' => ['read'],
         ], $pengguna->daftarAkses());
     }
 
@@ -30,6 +32,8 @@ class PenggunaAksesTest extends TestCase
             'pengumuman' => ['create', 'read', 'update', 'delete'],
             'jadwal_ronda' => ['create', 'read', 'update', 'delete'],
             'kegiatan' => ['create', 'read', 'update', 'delete'],
+            'iuran' => ['read'],
+            'denda_ronda' => ['read'],
         ], $pengguna->daftarAkses());
     }
 
@@ -43,6 +47,23 @@ class PenggunaAksesTest extends TestCase
             'pengumuman' => ['read'],
             'jadwal_ronda' => ['read'],
             'kegiatan' => ['read'],
+            'iuran' => ['read'],
+            'denda_ronda' => ['read'],
+        ], $pengguna->daftarAkses());
+    }
+
+    public function test_warga_pj_iuran_dan_denda_ronda_can_manage_iuran_and_denda_ronda(): void
+    {
+        $pengguna = new Pengguna(['role_id' => 4]);
+
+        $this->assertSame([
+            'dashboard' => ['read'],
+            'kelola_warga' => [],
+            'pengumuman' => ['read'],
+            'jadwal_ronda' => ['read'],
+            'kegiatan' => ['read'],
+            'iuran' => ['create', 'read', 'update'],
+            'denda_ronda' => ['create', 'read', 'update'],
         ], $pengguna->daftarAkses());
     }
 }

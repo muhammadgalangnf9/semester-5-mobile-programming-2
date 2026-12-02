@@ -1,27 +1,28 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
-
-// Ketua RT
 use App\Http\Controllers\Api\KetuaRT\DashboardApiController as KetuaRTDashboardApiController;
-use App\Http\Controllers\Api\KetuaRT\KelolaWargaApiController as KetuaRTKelolaWargaApiController;
-use App\Http\Controllers\Api\KetuaRT\PengumumanApiController as KetuaRTPengumumanApiController;
+// Ketua RT
 use App\Http\Controllers\Api\KetuaRT\JadwalRondaApiController as KetuaRTJadwalRondaApiController;
 use App\Http\Controllers\Api\KetuaRT\KegiatanApiController as KetuaRTKegiatanApiController;
-
+use App\Http\Controllers\Api\KetuaRT\KelolaWargaApiController as KetuaRTKelolaWargaApiController;
+use App\Http\Controllers\Api\KetuaRT\PengumumanApiController as KetuaRTPengumumanApiController;
+use App\Http\Controllers\Api\WargaBiasa\DashboardApiController as WargaBiasaDashboardApiController;
 // Warga PJ Kegiatan dan Jadwal Ronda
+use App\Http\Controllers\Api\WargaBiasa\JadwalRondaApiController as WargaBiasaJadwalRondaApiController;
+use App\Http\Controllers\Api\WargaBiasa\KegiatanApiController as WargaBiasaKegiatanApiController;
+use App\Http\Controllers\Api\WargaBiasa\PengumumanApiController as WargaBiasaPengumumanApiController;
+use App\Http\Controllers\Api\WargaPJIurandanDendaRonda\DendaRondaApiController;
+use App\Http\Controllers\Api\WargaPJIurandanDendaRonda\IuranApiController;
+use App\Http\Controllers\Api\WargaPJIurandanDendaRonda\RondaKehadiranApiController;
+// Warga Biasa
+use App\Http\Controllers\Api\WargaPJIurandanDendaRonda\RondaQrApiController;
 use App\Http\Controllers\Api\WargaPJKegiatandanJadwalRonda\DashboardApiController as WargaPJDashboardApiController;
-use App\Http\Controllers\Api\WargaPJKegiatandanJadwalRonda\PengumumanApiController as WargaPJPengumumanApiController;
 use App\Http\Controllers\Api\WargaPJKegiatandanJadwalRonda\JadwalRondaApiController as WargaPJJadwalRondaApiController;
 use App\Http\Controllers\Api\WargaPJKegiatandanJadwalRonda\KegiatanApiController as WargaPJKegiatanApiController;
 use App\Http\Controllers\Api\WargaPJKegiatandanJadwalRonda\KomponenKegiatanApiController as WargaPJKomponenKegiatanApiController;
-
-// Warga Biasa
-use App\Http\Controllers\Api\WargaBiasa\DashboardApiController as WargaBiasaDashboardApiController;
-use App\Http\Controllers\Api\WargaBiasa\PengumumanApiController as WargaBiasaPengumumanApiController;
-use App\Http\Controllers\Api\WargaBiasa\JadwalRondaApiController as WargaBiasaJadwalRondaApiController;
-use App\Http\Controllers\Api\WargaBiasa\KegiatanApiController as WargaBiasaKegiatanApiController;
+use App\Http\Controllers\Api\WargaPJKegiatandanJadwalRonda\PengumumanApiController as WargaPJPengumumanApiController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -42,6 +43,13 @@ Route::middleware('auth.token')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('api.logout');
+
+    Route::post('/ronda/scan', [RondaQrApiController::class, 'scan'])
+        ->name('api.ronda.scan');
+    Route::get('/ronda/riwayat', [RondaKehadiranApiController::class, 'pribadi'])
+        ->name('api.ronda.riwayat.pribadi');
+    Route::get('/ronda/riwayat/peserta', [RondaKehadiranApiController::class, 'peserta'])
+        ->name('api.ronda.riwayat.peserta');
 
     /*
     |--------------------------------------------------------------------------
@@ -102,6 +110,13 @@ Route::middleware('auth.token')->group(function () {
                 ->name('kegiatan.tolak');
             Route::put('/kegiatan/{id}/batalkan-persetujuan', [KetuaRTKegiatanApiController::class, 'batalkanPersetujuan'])
                 ->name('kegiatan.batalkan-persetujuan');
+
+            Route::get('/iuran', [IuranApiController::class, 'index'])
+                ->name('iuran.index');
+            Route::get('/iuran/{iuran}', [IuranApiController::class, 'show'])
+                ->name('iuran.show');
+            Route::get('/denda-ronda', [DendaRondaApiController::class, 'index'])
+                ->name('denda-ronda.index');
         });
 
     /*
@@ -145,6 +160,8 @@ Route::middleware('auth.token')->group(function () {
             ->name('jadwal-ronda.store');
         Route::get('/jadwal-ronda/{jadwalRonda}', [WargaPJJadwalRondaApiController::class, 'show'])
             ->name('jadwal-ronda.show');
+        Route::get('/jadwal-ronda/{jadwalRonda}/qr-token', [RondaQrApiController::class, 'token'])
+            ->name('jadwal-ronda.qr-token');
         Route::put('/jadwal-ronda/{jadwalRonda}', [WargaPJJadwalRondaApiController::class, 'update'])
             ->name('jadwal-ronda.update');
         Route::patch('/jadwal-ronda/{jadwalRonda}/status', [WargaPJJadwalRondaApiController::class, 'ubahStatus'])
@@ -193,6 +210,13 @@ Route::middleware('auth.token')->group(function () {
                 Route::put('/dokumentasi/{dokumentasi}', 'updateDokumentasi')->name('dokumentasi.update');
                 Route::delete('/dokumentasi/{dokumentasi}', 'destroyDokumentasi')->name('dokumentasi.destroy');
             });
+
+        Route::get('/iuran', [IuranApiController::class, 'index'])
+            ->name('iuran.index');
+        Route::get('/iuran/{iuran}', [IuranApiController::class, 'show'])
+            ->name('iuran.show');
+        Route::get('/denda-ronda', [DendaRondaApiController::class, 'index'])
+            ->name('denda-ronda.index');
     };
 
     Route::middleware('role:warga_pj_kegiatan_dan_jadwal_ronda')
@@ -216,7 +240,7 @@ Route::middleware('auth.token')->group(function () {
     | - Kegiatan: R
     |--------------------------------------------------------------------------
     */
-    $ruteWargaBiasa = function () {
+    $ruteWargaBiasa = function ($router = null, bool $sertakanRuteIuran = true) {
         // 1. Dashboard (R)
         Route::get('/dashboard', [WargaBiasaDashboardApiController::class, 'index'])
             ->name('dashboard');
@@ -238,6 +262,15 @@ Route::middleware('auth.token')->group(function () {
             ->name('kegiatan.index');
         Route::get('/kegiatan/{id}', [WargaBiasaKegiatanApiController::class, 'show'])
             ->name('kegiatan.show');
+
+        if ($sertakanRuteIuran) {
+            Route::get('/iuran', [IuranApiController::class, 'index'])
+                ->name('iuran.index');
+            Route::get('/iuran/{iuran}', [IuranApiController::class, 'show'])
+                ->name('iuran.show');
+            Route::get('/denda-ronda', [DendaRondaApiController::class, 'index'])
+                ->name('denda-ronda.index');
+        }
     };
 
     Route::middleware('role:warga_biasa')
@@ -249,4 +282,36 @@ Route::middleware('auth.token')->group(function () {
         ->prefix('warga')
         ->name('api.warga.')
         ->group($ruteWargaBiasa);
+
+    Route::middleware('role:warga_pj_iuran_dan_denda_ronda')
+        ->prefix('warga-pj-iuran')
+        ->name('api.warga-pj-iuran.')
+        ->group(function () use ($ruteWargaBiasa) {
+            $ruteWargaBiasa(null, false);
+
+            Route::get('/iuran', [IuranApiController::class, 'index'])
+                ->name('iuran.index');
+            Route::get('/denda-ronda', [DendaRondaApiController::class, 'index'])
+                ->name('denda-ronda.index');
+            Route::get('/denda-ronda/nominal', [DendaRondaApiController::class, 'nominal'])
+                ->name('denda-ronda.nominal');
+            Route::put('/denda-ronda/nominal', [DendaRondaApiController::class, 'simpanNominal'])
+                ->name('denda-ronda.nominal.update');
+            Route::patch('/denda-ronda/{dendaRonda}/sudah-bayar', [DendaRondaApiController::class, 'tandaiSudahBayar'])
+                ->name('denda-ronda.sudah-bayar');
+            Route::get('/iuran/opsi', [IuranApiController::class, 'opsi'])
+                ->name('iuran.opsi');
+            Route::post('/iuran', [IuranApiController::class, 'store'])
+                ->name('iuran.store');
+            Route::patch('/iuran/{iuran}/aktual', [IuranApiController::class, 'simpanAktual'])
+                ->name('iuran.aktual');
+            Route::get('/iuran/{iuran}/sampah-pembayaran', [IuranApiController::class, 'pembayaranSampah'])
+                ->name('iuran.sampah-pembayaran.index');
+            Route::patch('/iuran/{iuran}/sampah-pembayaran', [IuranApiController::class, 'ubahPembayaranSampah'])
+                ->name('iuran.sampah-pembayaran.update');
+            Route::get('/iuran/{iuran}', [IuranApiController::class, 'show'])
+                ->name('iuran.show');
+            Route::put('/iuran/{iuran}', [IuranApiController::class, 'update'])
+                ->name('iuran.update');
+        });
 });

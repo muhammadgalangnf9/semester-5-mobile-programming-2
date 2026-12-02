@@ -97,7 +97,16 @@ class Pengguna extends Authenticatable
      */
     public function labelRole(): string
     {
-        return $this->role?->nama_role ?? '-';
+        return $this->namaRole() ?? '-';
+    }
+
+    public function namaRole(): ?string
+    {
+        if ((int) $this->role_id === 4) {
+            return 'warga_pj_iuran_dan_denda_ronda';
+        }
+
+        return $this->role?->nama_role;
     }
 
     public function daftarAkses(): array
@@ -108,6 +117,8 @@ class Pengguna extends Authenticatable
             'pengumuman' => [],
             'jadwal_ronda' => [],
             'kegiatan' => [],
+            'iuran' => [],
+            'denda_ronda' => [],
         ];
 
         // Ketua RT
@@ -129,6 +140,9 @@ class Pengguna extends Authenticatable
                 'read',
                 'approve',
             ];
+
+            $akses['iuran'] = ['read'];
+            $akses['denda_ronda'] = ['read'];
         }
 
         // Warga dengan akses pengelolaan
@@ -155,6 +169,8 @@ class Pengguna extends Authenticatable
                 'update',
                 'delete',
             ];
+            $akses['iuran'] = ['read'];
+            $akses['denda_ronda'] = ['read'];
         }
 
         // Warga Biasa
@@ -163,6 +179,21 @@ class Pengguna extends Authenticatable
             $akses['pengumuman'] = ['read'];
             $akses['jadwal_ronda'] = ['read'];
             $akses['kegiatan'] = ['read'];
+            $akses['iuran'] = ['read'];
+            $akses['denda_ronda'] = ['read'];
+        }
+
+        // Warga PJ Iuran
+        elseif (
+            (int) $this->role_id === 4
+            || $this->role?->nama_role === 'warga_pj_iuran_dan_denda_ronda'
+        ) {
+            $akses['dashboard'] = ['read'];
+            $akses['pengumuman'] = ['read'];
+            $akses['jadwal_ronda'] = ['read'];
+            $akses['kegiatan'] = ['read'];
+            $akses['iuran'] = ['create', 'read', 'update'];
+            $akses['denda_ronda'] = ['create', 'read', 'update'];
         }
 
         return $akses;

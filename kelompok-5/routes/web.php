@@ -12,6 +12,7 @@ use App\Http\Controllers\Web\RabKegiatanController;
 use App\Http\Controllers\Web\TransaksiKegiatanController;
 use App\Http\Controllers\Web\PesertaKegiatanController;
 use App\Http\Controllers\Web\DokumentasiKegiatanController;
+use App\Http\Controllers\Web\IuranController;
 
 use App\Http\Controllers\Web\KetuaRT\KelolaWargaController;
 use App\Http\Controllers\Web\KetuaRT\KelolaRoleController;
@@ -52,6 +53,19 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard/pengumuman', [DashboardController::class, 'pengumuman'])
         ->name('dashboard.pengumuman');
+
+    Route::prefix('iuran')
+        ->name('iuran.')
+        ->controller(IuranController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::patch('/{iuran}/aktual', 'simpanAktual')->name('aktual');
+            Route::get('/{iuran}/edit', 'edit')->name('edit');
+            Route::get('/{iuran}', 'show')->name('show');
+            Route::put('/{iuran}', 'update')->name('update');
+        });
 
 
     /*

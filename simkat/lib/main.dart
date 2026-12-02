@@ -8,6 +8,10 @@ import 'screens/pengumuman/pengumuman_screen.dart';
 import 'screens/jadwal_ronda/jadwal_ronda_screen.dart';
 import 'screens/kegiatan/kegiatan_screen.dart';
 import 'screens/kegiatan/detail_kegiatan_screen.dart';
+import 'screens/iuran/iuran_screen.dart';
+import 'screens/iuran/detail_iuran_screen.dart';
+import 'screens/iuran/form_iuran_screen.dart';
+import 'screens/denda/denda_ronda_screen.dart';
 
 void main() {
   runApp(const SimkatApp());
@@ -37,37 +41,64 @@ class SimkatApp extends StatelessWidget {
     switch (settings.name) {
       case '/dashboard':
         return MaterialPageRoute(
-          builder: (_) => DashboardScreen(
-            pengguna: pengguna,
-          ),
+          builder: (_) => DashboardScreen(pengguna: pengguna),
         );
 
       case '/kelola-warga':
         return MaterialPageRoute(
-          builder: (_) => KelolaWargaScreen(
-            pengguna: pengguna,
-          ),
+          builder: (_) => KelolaWargaScreen(pengguna: pengguna),
         );
 
       case '/pengumuman':
         return MaterialPageRoute(
-          builder: (_) => PengumumanScreen(
-            pengguna: pengguna,
-          ),
+          builder: (_) => PengumumanScreen(pengguna: pengguna),
         );
 
       case '/jadwal-ronda':
         return MaterialPageRoute(
-          builder: (_) => JadwalRondaScreen(
-            pengguna: pengguna,
-          ),
+          builder: (_) => JadwalRondaScreen(pengguna: pengguna),
         );
 
       case '/kegiatan':
         return MaterialPageRoute(
-          builder: (_) => KegiatanScreen(
-            pengguna: pengguna,
+          builder: (_) => KegiatanScreen(pengguna: pengguna),
+        );
+
+      case '/iuran':
+        return MaterialPageRoute(
+          builder: (_) => IuranScreen(pengguna: pengguna),
+        );
+
+      case '/form-iuran':
+        final formArguments = arguments is Map
+            ? Map<String, dynamic>.from(arguments)
+            : <String, dynamic>{};
+        final iuran = formArguments['iuran'];
+        return MaterialPageRoute(
+          builder: (_) => FormIuranScreen(
+            iuran: iuran is Map ? Map<String, dynamic>.from(iuran) : null,
+            kegiatanId: int.tryParse(
+              formArguments['kegiatanId']?.toString() ?? '',
+            ),
           ),
+        );
+
+      case '/detail-iuran':
+        final detailArguments = arguments is Map
+            ? Map<String, dynamic>.from(arguments)
+            : <String, dynamic>{};
+        final iuranId = int.tryParse(
+          detailArguments['iuranId']?.toString() ?? '',
+        );
+        if (iuranId == null) return null;
+        final role = detailArguments['role']?.toString() ?? '';
+        return MaterialPageRoute(
+          builder: (_) => DetailIuranScreen(iuranId: iuranId, role: role),
+        );
+
+      case '/denda-ronda':
+        return MaterialPageRoute(
+          builder: (_) => DendaRondaScreen(pengguna: pengguna),
         );
 
       case '/detail-kegiatan':
@@ -89,10 +120,8 @@ class SimkatApp extends StatelessWidget {
             : null;
 
         return MaterialPageRoute(
-          builder: (_) => DetailKegiatanScreen(
-            kegiatanId: kegiatanId,
-            role: role ?? '',
-          ),
+          builder: (_) =>
+              DetailKegiatanScreen(kegiatanId: kegiatanId, role: role ?? ''),
         );
 
       default:

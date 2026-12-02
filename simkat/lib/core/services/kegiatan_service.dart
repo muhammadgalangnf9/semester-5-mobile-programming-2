@@ -8,6 +8,7 @@ class KegiatanService {
   static const String _endpointKetuaRT = '/ketua-rt/kegiatan';
   static const String _endpointWargaPJ = '/warga-pj/kegiatan';
   static const String _endpointWargaBiasa = '/warga-biasa/kegiatan';
+  static const String _endpointWargaPJIuran = '/warga-pj-iuran/kegiatan';
 
   // Mengambil token autentikasi
   static Future<String> _getToken() async {
@@ -228,21 +229,31 @@ class KegiatanService {
     int page = 1,
     String? namaKegiatan,
     String? tanggalDibuat,
+    String? role,
   }) async {
     final token = await _getToken();
+    final endpoint = role == 'warga_pj_iuran_dan_denda_ronda'
+        ? _endpointWargaPJIuran
+        : _endpointWargaBiasa;
 
     final query = _queryDaftarKegiatan(
       page: page,
       namaKegiatan: namaKegiatan,
       tanggalDibuat: tanggalDibuat,
     );
-    return await ApiService.get('$_endpointWargaBiasa?$query', token: token);
+    return await ApiService.get('$endpoint?$query', token: token);
   }
 
   // Detail kegiatan untuk Warga Biasa
-  static Future<Map<String, dynamic>> getDetailKegiatanWarga(int id) async {
+  static Future<Map<String, dynamic>> getDetailKegiatanWarga(
+    int id, {
+    String? role,
+  }) async {
     final token = await _getToken();
+    final endpoint = role == 'warga_pj_iuran_dan_denda_ronda'
+        ? _endpointWargaPJIuran
+        : _endpointWargaBiasa;
 
-    return await ApiService.get('$_endpointWargaBiasa/$id', token: token);
+    return await ApiService.get('$endpoint/$id', token: token);
   }
 }

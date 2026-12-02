@@ -90,11 +90,13 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
             tanggalDibuat: tanggalDibuat,
             status: status,
           ),
-        'warga_biasa' => await KegiatanService.getKegiatanWarga(
-          page: halaman,
-          namaKegiatan: namaKegiatan,
-          tanggalDibuat: tanggalDibuat,
-        ),
+        'warga_biasa' || 'warga_pj_iuran_dan_denda_ronda' =>
+          await KegiatanService.getKegiatanWarga(
+            page: halaman,
+            namaKegiatan: namaKegiatan,
+            tanggalDibuat: tanggalDibuat,
+            role: role,
+          ),
         _ => throw Exception('Role pengguna tidak memiliki akses kegiatan.'),
       };
 
@@ -485,31 +487,39 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
   Widget _buildStatus(String? status) {
     final warna = _warnaStatus(status);
-    final tampilkanLabelAktif = const {
-      'draft',
-      'menunggu_persetujuan',
-      'disetujui',
-    }.contains(status);
+    final bolehLihatBadgePersetujuan = const {
+      'ketua_rt',
+      'warga_pj_kegiatan_dan_jadwal_ronda',
+    }.contains(_roleAktual);
+    final tampilkanStatus = status != 'disetujui' || bolehLihatBadgePersetujuan;
+    final tampilkanLabelAktif =
+        bolehLihatBadgePersetujuan &&
+        const {'draft', 'menunggu_persetujuan', 'disetujui'}.contains(status);
+
+    if (!tampilkanStatus && !tampilkanLabelAktif) {
+      return const SizedBox.shrink();
+    }
 
     return Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: warna.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            _labelStatus(status),
-            style: TextStyle(
-              color: warna,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+        if (tampilkanStatus)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: warna.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              _labelStatus(status),
+              style: TextStyle(
+                color: warna,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-        ),
         if (tampilkanLabelAktif)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Kegiatan extends Model
 {
@@ -97,5 +98,10 @@ class Kegiatan extends Model
     public function dokumentasi()
     {
         return $this->hasMany(DokumentasiKegiatan::class, 'kegiatan_id');
+    }
+
+    public function iuran(): HasOne
+    {
+        return $this->hasOne(Iuran::class, 'kegiatan_id');
     }
 }

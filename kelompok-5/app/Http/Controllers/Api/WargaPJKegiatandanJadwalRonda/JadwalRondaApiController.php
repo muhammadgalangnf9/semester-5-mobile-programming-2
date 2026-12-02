@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\JadwalRonda;
 use App\Models\LogAktivitas;
 use App\Models\Pengguna;
+use App\Support\RondaKehadiranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class JadwalRondaApiController extends Controller
 {
+    private const ROLE_ID_PESERTA = [2, 3, 4];
+
     private const DAFTAR_HARI = [
         'Senin',
         'Selasa',
@@ -42,9 +45,22 @@ class JadwalRondaApiController extends Controller
             ->orderBy('waktu_mulai')
             ->paginate(10);
 
-        $jadwalRonda->getCollection()->each(
-            fn (JadwalRonda $jadwal) => $this->muatPeserta($jadwal)
-        );
+        $penggunaId = (int) $request->user()->id;
+        $sekarang = now(config('app.timezone'));
+        $jadwalRonda->getCollection()->each(function (JadwalRonda $jadwal) use (
+            $penggunaId,
+            $sekarang
+        ) {
+            $jadwal->setAttribute(
+                'status_kehadiran_anda',
+                RondaKehadiranStatus::untukPengguna(
+                    $jadwal,
+                    $penggunaId,
+                    $sekarang
+                )
+            );
+            $this->muatPeserta($jadwal);
+        });
 
         return response()->json([
             'berhasil' => true,
@@ -56,6 +72,22 @@ class JadwalRondaApiController extends Controller
                 'per_page' => $jadwalRonda->perPage(),
                 'total' => $jadwalRonda->total(),
             ],
+            'opsi_gang' => JadwalRonda::query()
+                ->whereNotNull('gang')
+                ->distinct()
+                ->orderBy('gang')
+                ->pluck('gang')
+                ->merge(
+                    Pengguna::query()
+                        ->where('status', 'aktif')
+                        ->whereNotNull('gang')
+                        ->distinct()
+                        ->orderBy('gang')
+                        ->pluck('gang')
+                )
+                ->unique()
+                ->sort()
+                ->values(),
         ]);
     }
 
@@ -76,7 +108,7 @@ class JadwalRondaApiController extends Controller
     public function daftarPeserta()
     {
         $peserta = Pengguna::query()
-            ->whereIn('role_id', [2, 3])
+            ->whereIn('role_id', self::ROLE_ID_PESERTA)
             ->where('status', 'aktif')
             ->orderBy('gang')
             ->orderBy('blok')
@@ -161,7 +193,7 @@ class JadwalRondaApiController extends Controller
     private function validasi(Request $request): array
     {
         $daftarGang = Pengguna::query()
-            ->whereIn('role_id', [2, 3])
+            ->whereIn('role_id', self::ROLE_ID_PESERTA)
             ->where('status', 'aktif')
             ->whereNotNull('gang')
             ->distinct()
@@ -182,7 +214,7 @@ class JadwalRondaApiController extends Controller
                 'distinct',
                 Rule::exists('pengguna', 'id')->where(
                     fn ($query) => $query
-                        ->whereIn('role_id', [2, 3])
+                        ->whereIn('role_id', self::ROLE_ID_PESERTA)
                         ->where('status', 'aktif')
                 ),
             ],
