@@ -217,22 +217,25 @@ class Sidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
-            padding: EdgeInsets.all(24),
+          Padding(
+            padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.groups_rounded, color: Colors.white, size: 36),
-                SizedBox(height: 12),
-                Text(
-                  'SIMKAT',
-                  style: TextStyle(
+                Container(
+                  width: 202,
+                  height: 146,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
                     color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Image.asset(
+                    'assets/images/simkat_logo.png',
+                    fit: BoxFit.contain,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 10),
                 Text(
                   'Manajemen Kegiatan RT',
                   style: TextStyle(color: Colors.white70, fontSize: 12),

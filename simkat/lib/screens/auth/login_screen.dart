@@ -39,8 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool get sedangDikunci => sisaDetik > 0;
 
-  bool get inputAktif =>
-      !isLoading && !sedangMemuatStatus && !sedangDikunci;
+  bool get inputAktif => !isLoading && !sedangMemuatStatus && !sedangDikunci;
 
   @override
   void initState() {
@@ -68,20 +67,17 @@ class _LoginScreenState extends State<LoginScreen> {
     int waktuTersisa = 0;
 
     if (username.isNotEmpty) {
-      final usernamePercobaan =
-          prefs.getString(_keyAttemptUsername);
+      final usernamePercobaan = prefs.getString(_keyAttemptUsername);
 
       if (usernamePercobaan == username) {
-        percobaan =
-            prefs.getInt(_keyRemainingAttempts) ?? 5;
+        percobaan = prefs.getInt(_keyRemainingAttempts) ?? 5;
       }
     }
 
     if (usernameKunci == username && waktuBerakhir != null) {
-      waktuTersisa = ((waktuBerakhir -
-                  DateTime.now().millisecondsSinceEpoch) /
-              1000)
-          .ceil();
+      waktuTersisa =
+          ((waktuBerakhir - DateTime.now().millisecondsSinceEpoch) / 1000)
+              .ceil();
 
       if (waktuTersisa <= 0) {
         await _hapusDataKunci(prefs);
@@ -116,8 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
       sisaPercobaan = 5;
     });
 
-    final usernameTersimpan =
-        prefs.getString(_keyAttemptUsername);
+    final usernameTersimpan = prefs.getString(_keyAttemptUsername);
 
     if (usernameTersimpan == username.trim()) {
       final sisa = prefs.getInt(_keyRemainingAttempts) ?? 5;
@@ -129,17 +124,14 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     }
 
-    final usernameKunci =
-        prefs.getString(_keyLockUsername);
+    final usernameKunci = prefs.getString(_keyLockUsername);
 
     final waktuBerakhir = prefs.getInt(_keyLockUntil);
 
-    if (usernameKunci == username.trim() &&
-        waktuBerakhir != null) {
-      final sisa = ((waktuBerakhir -
-                  DateTime.now().millisecondsSinceEpoch) /
-              1000)
-          .ceil();
+    if (usernameKunci == username.trim() && waktuBerakhir != null) {
+      final sisa =
+          ((waktuBerakhir - DateTime.now().millisecondsSinceEpoch) / 1000)
+              .ceil();
 
       if (sisa > 0) {
         _mulaiHitungMundur(sisa);
@@ -147,10 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _simpanPercobaan(
-    String username,
-    int sisa,
-  ) async {
+  Future<void> _simpanPercobaan(String username, int sisa) async {
     final prefs = await SharedPreferences.getInstance();
 
     await prefs.setString(_keyUsername, username);
@@ -164,10 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
-  Future<void> _simpanPenguncian(
-    String username,
-    int detik,
-  ) async {
+  Future<void> _simpanPenguncian(String username, int detik) async {
     final prefs = await SharedPreferences.getInstance();
 
     final waktuBerakhir = DateTime.now()
@@ -192,9 +178,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _mulaiHitungMundur(detik);
   }
 
-  Future<void> _hapusDataKunci(
-    SharedPreferences prefs,
-  ) async {
+  Future<void> _hapusDataKunci(SharedPreferences prefs) async {
     await prefs.remove(_keyLockUsername);
     await prefs.remove(_keyLockUntil);
   }
@@ -202,17 +186,14 @@ class _LoginScreenState extends State<LoginScreen> {
   void _mulaiHitungMundur(int detik) {
     countdownTimer?.cancel();
 
-    final waktuBerakhir = DateTime.now()
-        .add(Duration(seconds: detik));
+    final waktuBerakhir = DateTime.now().add(Duration(seconds: detik));
 
     void perbaruiWaktu() {
       if (!mounted) return;
 
-      final sisa = (waktuBerakhir
-                  .difference(DateTime.now())
-                  .inMilliseconds /
-              1000)
-          .ceil();
+      final sisa =
+          (waktuBerakhir.difference(DateTime.now()).inMilliseconds / 1000)
+              .ceil();
 
       setState(() {
         sisaDetik = sisa > 0 ? sisa : 0;
@@ -296,16 +277,13 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => DashboardScreen(
-            pengguna: dataPengguna,
-          ),
+          builder: (_) => DashboardScreen(pengguna: dataPengguna),
         ),
       );
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
-        final sisa = int.tryParse(
-              e.data['sisa_percobaan']?.toString() ?? '',
-            ) ??
+        final sisa =
+            int.tryParse(e.data['sisa_percobaan']?.toString() ?? '') ??
             (sisaPercobaan - 1).clamp(0, 5);
 
         await _simpanPercobaan(username, sisa);
@@ -316,10 +294,8 @@ class _LoginScreenState extends State<LoginScreen> {
           pesanError = e.message;
         });
       } else if (e.statusCode == 429) {
-        final detik = int.tryParse(
-              e.data['sisa_detik']?.toString() ?? '',
-            ) ??
-            60;
+        final detik =
+            int.tryParse(e.data['sisa_detik']?.toString() ?? '') ?? 60;
 
         await _simpanPenguncian(username, detik);
       } else {
@@ -333,8 +309,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       setState(() {
-        pesanError =
-            e.toString().replaceFirst('Exception: ', '');
+        pesanError = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
@@ -355,26 +330,17 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFFECACA),
-        ),
+        border: Border.all(color: const Color(0xFFFECACA)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: Color(0xFFDC2626),
-            size: 20,
-          ),
+          const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               pesanError,
-              style: const TextStyle(
-                color: Color(0xFFB91C1C),
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13),
             ),
           ),
         ],
@@ -392,9 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFFE2E8F0),
-        ),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -434,10 +398,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 8),
             const Text(
               'Perhatian: kesempatan login hampir habis.',
-              style: TextStyle(
-                color: Color(0xFFDC2626),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: Color(0xFFDC2626), fontSize: 12),
             ),
           ],
         ],
@@ -447,16 +408,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildPanelPenguncian() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF1F2),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFFECACA),
-        ),
+        border: Border.all(color: const Color(0xFFFECACA)),
       ),
       child: Row(
         children: [
@@ -481,10 +437,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 3),
                 const Text(
                   'Tunggu hingga waktu penguncian selesai.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF7F1D1D),
-                  ),
+                  style: TextStyle(fontSize: 11, color: Color(0xFF7F1D1D)),
                 ),
               ],
             ),
@@ -513,9 +466,7 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDF4),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFBBF7D0),
-        ),
+        border: Border.all(color: const Color(0xFFBBF7D0)),
       ),
       child: Row(
         children: [
@@ -528,10 +479,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: Text(
               pesanInformasi,
-              style: const TextStyle(
-                color: Color(0xFF166534),
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Color(0xFF166534), fontSize: 12),
             ),
           ),
         ],
@@ -545,29 +493,17 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(
-            Icons.groups_rounded,
-            size: 58,
-            color: Color(0xFF2563EB),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'SIMKAT',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1E293B),
-            ),
+          Image.asset(
+            'assets/images/simkat_logo.png',
+            width: 220,
+            height: 155,
+            fit: BoxFit.contain,
           ),
           const SizedBox(height: 6),
           const Text(
             'Sistem Informasi Manajemen Kegiatan RT',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: Color(0xFF64748B),
-            ),
+            style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
           ),
           const SizedBox(height: 32),
 
@@ -582,17 +518,11 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 6),
           const Text(
             'Silakan masuk menggunakan akun Anda.',
-            style: TextStyle(
-              fontSize: 13,
-              color: Color(0xFF64748B),
-            ),
+            style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
           ),
           const SizedBox(height: 24),
 
-          const Text(
-            'Username',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
+          const Text('Username', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           TextField(
             controller: usernameController,
@@ -606,10 +536,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 18),
 
-          const Text(
-            'Password',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
+          const Text('Password', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           TextField(
             controller: passwordController,
@@ -673,9 +600,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       sedangDikunci
                           ? 'Tunggu ${_formatWaktu(sisaDetik)}'
                           : 'Masuk',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
             ),
           ),
@@ -684,10 +609,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const Text(
             '© 2026 SIMKAT',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF94A3B8),
-            ),
+            style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
           ),
         ],
       ),
