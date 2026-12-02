@@ -205,4 +205,34 @@ class KegiatanApiController extends Controller
             'data' => $kegiatan,
         ]);
     }
+
+    public function batalkanPenolakan(Request $request, $id)
+    {
+        $kegiatan = Kegiatan::where(
+            'status',
+            'ditolak'
+        )->find($id);
+
+        if (!$kegiatan) {
+            return response()->json([
+                'berhasil' => false,
+                'pesan' => 'Kegiatan tidak ditemukan atau belum ditolak.',
+            ], 404);
+        }
+
+        $kegiatan->update([
+            'status' => 'menunggu_persetujuan',
+            'pengubah_id' => $request->user()->id,
+            'disetujui_oleh' => null,
+            'catatan_persetujuan' => null,
+            'diterbitkan_pada' => null,
+            'dinonaktifkan_pada' => null,
+        ]);
+
+        return response()->json([
+            'berhasil' => true,
+            'pesan' => 'Penolakan kegiatan berhasil dibatalkan.',
+            'data' => $kegiatan,
+        ]);
+    }
 }

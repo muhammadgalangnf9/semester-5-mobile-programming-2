@@ -266,45 +266,61 @@ class _KelolaWargaScreenState extends State<KelolaWargaScreen> {
   }
 
   Widget _buildHeader(bool isDesktop) {
+    final judul = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Daftar Warga',
+          style: TextStyle(
+            fontSize: isDesktop ? 19 : 17,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF1E293B),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Kelola data akun warga lingkungan RT.',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+        ),
+      ],
+    );
+
+    final tombolTambah = ElevatedButton.icon(
+      onPressed: _bukaTambahWarga,
+      icon: const Icon(Icons.person_add_alt_1, size: 16),
+      label: const Text('Tambah Warga', style: TextStyle(fontSize: 12)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.blue.shade700,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        minimumSize: const Size(0, 38),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+
+    if (isDesktop) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          judul,
+          const Spacer(),
+          tombolTambah,
+        ],
+      );
+    }
+
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 10,
       runSpacing: 10,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Daftar Warga',
-              style: TextStyle(
-                fontSize: isDesktop ? 19 : 17,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF1E293B),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Kelola data akun warga lingkungan RT.',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-            ),
-          ],
-        ),
-        ElevatedButton.icon(
-          onPressed: _bukaTambahWarga,
-          icon: const Icon(Icons.person_add_alt_1, size: 16),
-          label: const Text('Tambah Warga', style: TextStyle(fontSize: 12)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue.shade700,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            minimumSize: const Size(0, 38),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
+        judul,
+        tombolTambah,
       ],
     );
   }

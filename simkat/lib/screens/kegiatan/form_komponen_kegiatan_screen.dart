@@ -152,6 +152,9 @@ class _FormKomponenKegiatanScreenState
     int maxLines = 1,
     int? maxLength,
     List<TextInputFormatter>? inputFormatters,
+    bool numeric = false,
+    bool allowZero = false,
+    bool url = false,
   }) {
     return TextFormField(
       controller: _controller(key),
@@ -166,6 +169,22 @@ class _FormKomponenKegiatanScreenState
       validator: (value) {
         if (required && (value == null || value.trim().isEmpty)) {
           return '$label wajib diisi.';
+        }
+        if (!required && (value == null || value.trim().isEmpty)) {
+          return null;
+        }
+        if (numeric) {
+          final angka = _normalisasiAngka(value!);
+          final parsed = double.tryParse(angka);
+          if (parsed == null || (!allowZero && parsed <= 0) || parsed < 0) {
+            return '$label harus berupa angka yang valid.';
+          }
+        }
+        if (url) {
+          final uri = Uri.tryParse(value!.trim());
+          if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+            return '$label harus berupa URL yang valid.';
+          }
         }
         return null;
       },
@@ -189,6 +208,18 @@ class _FormKomponenKegiatanScreenState
   String _formatTanggal(DateTime tanggal) =>
       '${tanggal.year}-${tanggal.month.toString().padLeft(2, '0')}-'
       '${tanggal.day.toString().padLeft(2, '0')}';
+
+  String _normalisasiAngka(String value) {
+    var hasil = value.trim().replaceAll(' ', '');
+
+    if (hasil.contains(',')) {
+      hasil = hasil.replaceAll('.', '').replaceAll(',', '.');
+    } else if (RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(hasil)) {
+      hasil = hasil.replaceAll('.', '');
+    }
+
+    return hasil;
+  }
 
   Widget _dropdown({
     required String label,
@@ -264,6 +295,7 @@ class _FormKomponenKegiatanScreenState
           'jumlah',
           'Jumlah',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          numeric: true,
         ),
         const SizedBox(height: 12),
         _field('satuan', 'Satuan', maxLength: 100),
@@ -272,6 +304,8 @@ class _FormKomponenKegiatanScreenState
           'harga_satuan',
           'Harga Satuan',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          numeric: true,
+          allowZero: true,
         ),
         const SizedBox(height: 12),
         _field('sumber_dana', 'Sumber Dana', maxLength: 100),
@@ -299,6 +333,7 @@ class _FormKomponenKegiatanScreenState
           'nominal',
           'Nominal',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          numeric: true,
         ),
         const SizedBox(height: 12),
         _field(
@@ -314,6 +349,7 @@ class _FormKomponenKegiatanScreenState
           required: false,
           keyboardType: TextInputType.url,
           maxLength: 500,
+          url: true,
         ),
       ],
       KomponenKegiatan.peserta => [
@@ -384,6 +420,7 @@ class _FormKomponenKegiatanScreenState
           'Link Google Drive',
           keyboardType: TextInputType.url,
           maxLength: 500,
+          url: true,
         ),
       ],
     };
@@ -399,16 +436,16 @@ class _FormKomponenKegiatanScreenState
       KomponenKegiatan.rab => {
         'nama_kebutuhan': _controller('nama_kebutuhan').text.trim(),
         'kategori_pengeluaran': _controller('kategori_pengeluaran').text.trim(),
-        'jumlah': _controller('jumlah').text.trim(),
+        'jumlah': _normalisasiAngka(_controller('jumlah').text),
         'satuan': _controller('satuan').text.trim(),
-        'harga_satuan': _controller('harga_satuan').text.trim(),
+        'harga_satuan': _normalisasiAngka(_controller('harga_satuan').text),
         'sumber_dana': _controller('sumber_dana').text.trim(),
       },
       KomponenKegiatan.transaksi => {
         'jenis_transaksi': _pilihan,
         'kategori': _controller('kategori').text.trim(),
         'tanggal_transaksi': _formatTanggal(_tanggalTransaksi),
-        'nominal': _controller('nominal').text.trim(),
+        'nominal': _normalisasiAngka(_controller('nominal').text),
         'keterangan': _controller('keterangan').text.trim(),
         'link_bukti': _controller('link_bukti').text.trim().isEmpty
             ? null

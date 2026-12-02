@@ -92,6 +92,8 @@ Route::middleware('auth.token')->group(function () {
                 ->name('pengumuman.setujui');
             Route::patch('/pengumuman/{id}/tolak', [KetuaRTPengumumanApiController::class, 'tolak'])
                 ->name('pengumuman.tolak');
+            Route::patch('/pengumuman/{id}/batalkan-penolakan', [KetuaRTPengumumanApiController::class, 'batalkanPenolakan'])
+                ->name('pengumuman.batalkan-penolakan');
 
             // 4. Jadwal Ronda (R)
             Route::get('/jadwal-ronda', [KetuaRTJadwalRondaApiController::class, 'index'])
@@ -110,6 +112,8 @@ Route::middleware('auth.token')->group(function () {
                 ->name('kegiatan.tolak');
             Route::put('/kegiatan/{id}/batalkan-persetujuan', [KetuaRTKegiatanApiController::class, 'batalkanPersetujuan'])
                 ->name('kegiatan.batalkan-persetujuan');
+            Route::put('/kegiatan/{id}/batalkan-penolakan', [KetuaRTKegiatanApiController::class, 'batalkanPenolakan'])
+                ->name('kegiatan.batalkan-penolakan');
 
             Route::get('/iuran', [IuranApiController::class, 'index'])
                 ->name('iuran.index');

@@ -217,20 +217,30 @@ class _FormKegiatanScreenState extends State<FormKegiatanScreen> {
   String _ringkasanDataKomponen(
     KomponenKegiatan komponen,
     Map<String, dynamic> data,
-  ) => switch (komponen) {
-    KomponenKegiatan.panitia =>
-      '${data['nama_panitia'] ?? '-'} • ${data['tugas'] ?? '-'}',
-    KomponenKegiatan.rab =>
-      '${data['kategori_pengeluaran'] ?? '-'} • '
-          '${data['jumlah'] ?? '-'} ${data['satuan'] ?? ''} • '
-          '${data['sumber_dana'] ?? '-'}',
-    KomponenKegiatan.transaksi =>
-      '${data['jenis_transaksi'] ?? '-'} • ${data['nominal'] ?? '-'}',
-    KomponenKegiatan.peserta =>
-      '${data['gang'] ?? '-'} • ${data['status_kehadiran'] ?? '-'}',
-    KomponenKegiatan.dokumentasi =>
-      '${data['jenis'] ?? '-'} • ${data['link_drive'] ?? '-'}',
-  };
+  ) {
+    String statusPeserta(String? status) => switch (status) {
+      'hadir' => 'Hadir',
+      'tidak_hadir' => 'Tidak Hadir',
+      'izin' => 'Izin',
+      'sakit' => 'Sakit',
+      _ => 'Belum Dikonfirmasi',
+    };
+
+    return switch (komponen) {
+      KomponenKegiatan.panitia =>
+        '${data['nama_panitia'] ?? '-'} • ${data['tugas'] ?? '-'}',
+      KomponenKegiatan.rab =>
+        '${data['kategori_pengeluaran'] ?? '-'} • '
+            '${data['jumlah'] ?? '-'} ${data['satuan'] ?? ''} • '
+            '${data['sumber_dana'] ?? '-'}',
+      KomponenKegiatan.transaksi =>
+        '${data['jenis_transaksi'] ?? '-'} • ${data['nominal'] ?? '-'}',
+      KomponenKegiatan.peserta =>
+        '${data['gang'] ?? '-'} • ${statusPeserta(data['status_kehadiran']?.toString())}',
+      KomponenKegiatan.dokumentasi =>
+        '${data['jenis'] ?? '-'} • ${data['link_drive'] ?? '-'}',
+    };
+  }
 
   Future<void> _bukaFormKomponen(
     KomponenKegiatan komponen, {
@@ -417,7 +427,9 @@ class _FormKegiatanScreenState extends State<FormKegiatanScreen> {
         'nama_kegiatan': _namaController.text.trim(),
         'jenis_kegiatan': _jenisController.text.trim(),
         'lokasi': _lokasiController.text.trim(),
-        'deskripsi': _deskripsiController.text.trim(),
+        'deskripsi': _deskripsiController.text.trim().isEmpty
+            ? null
+            : _deskripsiController.text.trim(),
         'link_poster': _posterController.text.trim().isEmpty
             ? null
             : _posterController.text.trim(),
@@ -639,9 +651,6 @@ class _FormKegiatanScreenState extends State<FormKegiatanScreen> {
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Deskripsi wajib diisi.'
-                  : null,
             ),
             const SizedBox(height: 20),
             if (_isLoadingKomponen) ...[
