@@ -483,6 +483,10 @@ class _EditWargaScreenState extends State<EditWargaScreen> {
                               value: '3',
                               child: Text('Warga Biasa'),
                             ),
+                            DropdownMenuItem(
+                              value: '4',
+                              child: Text('Warga PJ Iuran'),
+                            ),
                           ],
                     onChanged: (value) {
                       setState(() {

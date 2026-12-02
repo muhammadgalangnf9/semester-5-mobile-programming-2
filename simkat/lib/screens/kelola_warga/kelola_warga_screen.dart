@@ -567,6 +567,13 @@ class _KelolaWargaScreenState extends State<KelolaWargaScreen> {
                               style: TextStyle(fontSize: 12),
                             ),
                           ),
+                          DropdownMenuItem<String>(
+                            value: 'warga_pj_iuran_dan_denda_ronda',
+                            child: Text(
+                              'Warga PJ Iuran',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
                         ],
                         onChanged: (value) {
                           setState(() {

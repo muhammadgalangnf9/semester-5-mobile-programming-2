@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/services/auth_service.dart';
 import '../../core/services/dashboard_service.dart';
 import '../../layouts/main_layout.dart';
 
@@ -17,12 +18,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   Map<String, dynamic>? _dashboardData;
+  late Map<String, dynamic> _penggunaAktual;
 
-  String get _role => widget.pengguna['role']?.toString() ?? '';
+  String get _role => _penggunaAktual['role']?.toString() ?? '';
 
   @override
   void initState() {
     super.initState();
+    _penggunaAktual = Map<String, dynamic>.from(widget.pengguna);
     _ambilDataDashboard();
   }
 
@@ -33,12 +36,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     try {
-      final response = await DashboardService.getDashboard(role: _role);
+      final profil = await AuthService.getProfil();
+      final role = profil['role']?.toString();
+      if (role == null || role.isEmpty) {
+        throw Exception('Role pengguna tidak ditemukan.');
+      }
+
+      final response = await DashboardService.getDashboard(role: role);
       final data = response['data'];
       final dashboardData = data is Map
           ? Map<String, dynamic>.from(data)
           : <String, dynamic>{};
-      if (_role == 'warga_biasa') {
+      if (role == 'warga_biasa' || role == 'warga_pj_iuran_dan_denda_ronda') {
         dashboardData['jadwal_ronda_saya'] = _jadwalRondaPengguna(
           dashboardData['jadwal_ronda_saya'],
         );
@@ -47,6 +56,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
 
       setState(() {
+        _penggunaAktual = Map<String, dynamic>.from(profil);
         _dashboardData = dashboardData;
         _isLoading = false;
       });
@@ -61,7 +71,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   List<dynamic> _jadwalRondaPengguna(dynamic jadwalData) {
-    final idPengguna = widget.pengguna['id']?.toString();
+    final idPengguna = _penggunaAktual['id']?.toString();
     if (idPengguna == null || jadwalData is! List) return const [];
 
     return jadwalData.where((item) {
@@ -76,14 +86,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final sapaan = _dashboardData?['sapaan']?.toString() ?? 'Selamat Datang';
     final nama =
-        widget.pengguna['nama']?.toString() ??
-        widget.pengguna['username']?.toString() ??
+        _penggunaAktual['nama']?.toString() ??
+        _penggunaAktual['username']?.toString() ??
         'Pengguna';
 
     return MainLayout(
       title: 'Dashboard',
       selectedMenu: 'Dashboard',
-      pengguna: widget.pengguna,
+      pengguna: _penggunaAktual,
       child: RefreshIndicator(
         onRefresh: _ambilDataDashboard,
         child: SingleChildScrollView(
@@ -352,7 +362,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-    if (_role == 'warga_biasa') {
+    if (_role == 'warga_biasa' || _role == 'warga_pj_iuran_dan_denda_ronda') {
       return _buildWargaBiasaSections(d);
     }
 

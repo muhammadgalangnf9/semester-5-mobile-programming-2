@@ -54,9 +54,11 @@ class _DetailKegiatanScreenState extends State<DetailKegiatanScreen> {
         ),
         'warga_pj_kegiatan_dan_jadwal_ronda' =>
           await KegiatanService.getDetailKegiatanWargaPJ(widget.kegiatanId),
-        'warga_biasa' => await KegiatanService.getDetailKegiatanWarga(
-          widget.kegiatanId,
-        ),
+        'warga_biasa' || 'warga_pj_iuran_dan_denda_ronda' =>
+          await KegiatanService.getDetailKegiatanWarga(
+            widget.kegiatanId,
+            role: role,
+          ),
         _ => throw Exception('Role pengguna tidak memiliki akses kegiatan.'),
       };
 

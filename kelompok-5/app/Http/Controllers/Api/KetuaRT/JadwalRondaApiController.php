@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\KetuaRT;
 use App\Http\Controllers\Controller;
 use App\Models\JadwalRonda;
 use App\Models\Pengguna;
+use App\Support\RondaKehadiranStatus;
 use Illuminate\Http\Request;
 
 class JadwalRondaApiController extends Controller
@@ -28,7 +29,21 @@ class JadwalRondaApiController extends Controller
             ->get(['id', 'nama', 'gang', 'blok'])
             ->keyBy('id');
 
-        $daftarJadwal->each(function (JadwalRonda $jadwal) use ($pesertaById) {
+        $penggunaId = (int) $request->user()->id;
+        $sekarang = now(config('app.timezone'));
+        $daftarJadwal->each(function (JadwalRonda $jadwal) use (
+            $pesertaById,
+            $penggunaId,
+            $sekarang
+        ) {
+            $jadwal->setAttribute(
+                'status_kehadiran_anda',
+                RondaKehadiranStatus::untukPengguna(
+                    $jadwal,
+                    $penggunaId,
+                    $sekarang
+                )
+            );
             $jadwal->setAttribute(
                 'peserta',
                 collect($jadwal->peserta ?? [])

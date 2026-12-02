@@ -91,9 +91,10 @@
                     Bank Sampah
                 </a>
 
-                <a href="#"
-                   class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800">
-                    Iuran & Denda
+                <a href="{{ route('iuran.index') }}"
+                   class="block px-3 py-2 rounded-lg
+                   {{ request()->routeIs('iuran.*') ? 'bg-gray-700 text-white' : 'text-gray-300 hover:bg-gray-800' }}">
+                    Iuran
                 </a>
 
                 <a href="{{ route('kegiatan.index') }}"
@@ -114,7 +115,7 @@
             @endif
 
             {{-- WARGA DAN WARGA BIASA --}}
-            @if (in_array($role, ['warga_pj_kegiatan_dan_jadwal_ronda', 'warga_biasa']))
+            @if (in_array($role, ['warga_pj_kegiatan_dan_jadwal_ronda', 'warga_biasa', 'warga_pj_iuran_dan_denda_ronda']))
 
                 <p class="px-3 pt-4 mb-2 text-xs text-gray-500 uppercase">
                     Layanan Warga
@@ -135,6 +136,12 @@
                     Lihat Kas
                 </a>
 
+                <a href="{{ route('iuran.index') }}"
+                   class="block px-3 py-2 rounded-lg
+                   {{ request()->routeIs('iuran.*') ? 'bg-gray-700 text-white' : 'text-gray-300 hover:bg-gray-800' }}">
+                    Iuran
+                </a>
+
                 <a href="#"
                    class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800">
                     Pengumuman
@@ -150,11 +157,6 @@
                     <a href="#"
                        class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800">
                         Bank Sampah
-                    </a>
-
-                    <a href="#"
-                       class="block px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800">
-                        Iuran & Denda
                     </a>
 
                     <a href="#"

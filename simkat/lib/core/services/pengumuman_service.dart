@@ -5,6 +5,7 @@ class PengumumanService {
   static const String _endpointKetuaRT = '/ketua-rt/pengumuman';
   static const String _endpointWargaPJ = '/warga-pj/pengumuman';
   static const String _endpointWargaBiasa = '/warga-biasa/pengumuman';
+  static const String _endpointWargaPJIuran = '/warga-pj-iuran/pengumuman';
 
   static String _queryDaftarPengumuman({
     required int page,
@@ -43,6 +44,8 @@ class PengumumanService {
         return _endpointKetuaRT;
       case 'warga_pj_kegiatan_dan_jadwal_ronda':
         return _endpointWargaPJ;
+      case 'warga_pj_iuran_dan_denda_ronda':
+        return _endpointWargaPJIuran;
       case 'warga_biasa':
       default:
         return _endpointWargaBiasa;
@@ -66,10 +69,7 @@ class PengumumanService {
       status: status,
     );
 
-    return await ApiService.get(
-      '$endpoint?$query',
-      token: await _getToken(),
-    );
+    return await ApiService.get('$endpoint?$query', token: await _getToken());
   }
 
   // Mengambil daftar pengumuman untuk pengelola (Warga PJ)
@@ -85,10 +85,7 @@ class PengumumanService {
       tanggalDibuat: tanggalDibuat,
       status: status,
     );
-    return ApiService.get(
-      '$_endpointWargaPJ?$query',
-      token: await _getToken(),
-    );
+    return ApiService.get('$_endpointWargaPJ?$query', token: await _getToken());
   }
 
   // Mengambil detail pengumuman sesuai role pengguna

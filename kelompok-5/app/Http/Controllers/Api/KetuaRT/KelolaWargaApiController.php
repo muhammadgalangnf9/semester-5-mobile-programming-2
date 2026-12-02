@@ -16,11 +16,14 @@ class KelolaWargaApiController extends Controller
 
     private const ROLE_WARGA_BIASA_ID = 3;
 
+    private const ROLE_WARGA_IURAN_ID = 4;
+
     private function daftarRoleWarga(): array
     {
         return [
             self::ROLE_WARGA_ID,
             self::ROLE_WARGA_BIASA_ID,
+            self::ROLE_WARGA_IURAN_ID,
         ];
     }
 
@@ -47,6 +50,7 @@ class KelolaWargaApiController extends Controller
                     'ketua_rt',
                     'warga_pj_kegiatan_dan_jadwal_ronda',
                     'warga_biasa',
+                    'warga_pj_iuran_dan_denda_ronda',
                 ]),
             ],
         ]);

@@ -9,25 +9,36 @@ class RoleSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('role')->insert([
-            [
+        foreach ([
+            1 => [
                 'nama_role' => 'ketua_rt',
                 'deskripsi' => 'Pengelola utama sistem RT',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
-            [
+            2 => [
                 'nama_role' => 'warga_pj_kegiatan_dan_jadwal_ronda',
                 'deskripsi' => 'Warga PJ kegiatan dan jadwal ronda',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
-            [
+            3 => [
                 'nama_role' => 'warga_biasa',
                 'deskripsi' => 'Warga dengan akses umum',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
-        ]);
+            4 => [
+                'nama_role' => 'warga_pj_iuran_dan_denda_ronda',
+                'deskripsi' => 'Warga PJ pengelola iuran',
+            ],
+        ] as $id => $role) {
+            $values = [...$role, 'updated_at' => now()];
+            $query = DB::table('role')->where('id', $id);
+
+            if ($query->exists()) {
+                $query->update($values);
+            } else {
+                DB::table('role')->insert([
+                    'id' => $id,
+                    ...$values,
+                    'created_at' => now(),
+                ]);
+            }
+        }
     }
 }

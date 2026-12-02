@@ -5,6 +5,7 @@ class JadwalRondaService {
   static const String _endpointKetuaRT = '/ketua-rt/jadwal-ronda';
   static const String _endpointWargaPJ = '/warga-pj/jadwal-ronda';
   static const String _endpointWargaBiasa = '/warga-biasa/jadwal-ronda';
+  static const String _endpointWargaPJIuran = '/warga-pj-iuran/jadwal-ronda';
 
   // Mengambil token autentikasi
   static Future<String> _getToken() async {
@@ -24,6 +25,8 @@ class JadwalRondaService {
         return _endpointKetuaRT;
       case 'warga_pj_kegiatan_dan_jadwal_ronda':
         return _endpointWargaPJ;
+      case 'warga_pj_iuran_dan_denda_ronda':
+        return _endpointWargaPJIuran;
       case 'warga_biasa':
       default:
         return _endpointWargaBiasa;
@@ -95,6 +98,39 @@ class JadwalRondaService {
   // Mengambil detail jadwal ronda untuk pengelola (Warga PJ)
   static Future<Map<String, dynamic>> getDetailJadwalRondaKelola(int id) async {
     return ApiService.get('$_endpointWargaPJ/$id', token: await _getToken());
+  }
+
+  static Future<Map<String, dynamic>> getTokenQr(int jadwalId) async {
+    return ApiService.get(
+      '$_endpointWargaPJ/$jadwalId/qr-token',
+      token: await _getToken(),
+    );
+  }
+
+  static Future<Map<String, dynamic>> scanQrRonda(String token) async {
+    return ApiService.post(
+      '/ronda/scan',
+      body: {'token': token},
+      token: await _getToken(),
+    );
+  }
+
+  static Future<Map<String, dynamic>> getRiwayatKehadiran({
+    int page = 1,
+  }) async {
+    return ApiService.get(
+      '/ronda/riwayat?page=$page',
+      token: await _getToken(),
+    );
+  }
+
+  static Future<Map<String, dynamic>> getRiwayatKehadiranPeserta({
+    int page = 1,
+  }) async {
+    return ApiService.get(
+      '/ronda/riwayat/peserta?page=$page',
+      token: await _getToken(),
+    );
   }
 
   // Menambahkan jadwal ronda (Warga PJ)

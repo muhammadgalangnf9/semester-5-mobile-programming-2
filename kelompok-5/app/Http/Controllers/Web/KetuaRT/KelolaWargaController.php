@@ -21,6 +21,8 @@ class KelolaWargaController extends Controller
 
     private const ROLE_WARGA_BIASA_ID = 3;
 
+    private const ROLE_WARGA_IURAN_ID = 4;
+
     /**
      * Daftar ID role yang boleh digunakan untuk akun warga.
      */
@@ -29,6 +31,7 @@ class KelolaWargaController extends Controller
         return Role::whereIn('id', [
             self::ROLE_WARGA_ID,
             self::ROLE_WARGA_BIASA_ID,
+            self::ROLE_WARGA_IURAN_ID,
         ])
             ->orderBy('id')
             ->get();
@@ -60,6 +63,7 @@ class KelolaWargaController extends Controller
             ->whereIn('role_id', [
                 self::ROLE_WARGA_ID,
                 self::ROLE_WARGA_BIASA_ID,
+                self::ROLE_WARGA_IURAN_ID,
             ])
             ->latest()
             ->paginate(10);
@@ -339,6 +343,7 @@ class KelolaWargaController extends Controller
                     self::ROLE_KETUA_RT_ID,
                     self::ROLE_WARGA_ID,
                     self::ROLE_WARGA_BIASA_ID,
+                    self::ROLE_WARGA_IURAN_ID,
                 ],
                 true
             ),
@@ -357,6 +362,7 @@ class KelolaWargaController extends Controller
                 [
                     self::ROLE_WARGA_ID,
                     self::ROLE_WARGA_BIASA_ID,
+                    self::ROLE_WARGA_IURAN_ID,
                 ],
                 true
             ),

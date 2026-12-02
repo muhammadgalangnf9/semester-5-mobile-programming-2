@@ -64,3 +64,9 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Penjadwal Denda Ronda
+
+Denda ronda dibuat otomatis untuk peserta aktif yang tidak tercatat hadir setelah jadwal ronda selesai. PJ Iuran perlu mengatur nominal global di menu Denda Ronda terlebih dahulu.
+
+Saat pengembangan lokal, jalankan `php artisan schedule:work` di terminal terpisah agar pemrosesan otomatis berjalan. Di server produksi, jalankan Laravel Scheduler setiap menit dengan `php artisan schedule:run`.

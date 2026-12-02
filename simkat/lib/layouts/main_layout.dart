@@ -44,10 +44,12 @@ class MainLayout extends StatelessWidget {
       'key': 'jadwal_ronda',
       'icon': Icons.calendar_month_outlined,
     },
+    {'title': 'Kegiatan', 'key': 'kegiatan', 'icon': Icons.event_note_outlined},
+    {'title': 'Iuran', 'key': 'iuran', 'icon': Icons.payments_outlined},
     {
-      'title': 'Kegiatan',
-      'key': 'kegiatan',
-      'icon': Icons.event_note_outlined,
+      'title': 'Denda Ronda',
+      'key': 'denda_ronda',
+      'icon': Icons.local_police_outlined,
     },
   ];
 
@@ -63,9 +65,7 @@ class MainLayout extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: backgroundColor,
-          drawer: isWide ? null : Drawer(
-            child: _buildSidebar(context),
-          ),
+          drawer: isWide ? null : Drawer(child: _buildSidebar(context)),
           appBar: AppBar(
             automaticallyImplyLeading: !isWide,
             backgroundColor: Colors.white,
@@ -82,11 +82,7 @@ class MainLayout extends StatelessWidget {
           ),
           body: Row(
             children: [
-              if (isWide)
-                SizedBox(
-                  width: 250,
-                  child: _buildSidebar(context),
-                ),
+              if (isWide) SizedBox(width: 250, child: _buildSidebar(context)),
               Expanded(child: child),
             ],
           ),

@@ -410,6 +410,10 @@ class _TambahWargaScreenState extends State<TambahWargaScreen> {
                   value: '3',
                   child: Text('Warga Biasa'),
                 ),
+                DropdownMenuItem(
+                  value: '4',
+                  child: Text('Warga PJ Iuran'),
+                ),
               ],
               onChanged: (value) {
                 setState(() {

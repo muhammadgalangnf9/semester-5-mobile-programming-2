@@ -127,7 +127,7 @@ class AuthController extends Controller
             'data' => [
                 'id' => $pengguna->id,
                 'username' => $pengguna->username,
-                'role' => $pengguna->role?->nama_role,
+                'role' => $pengguna->namaRole(),
                 'akses' => $pengguna->daftarAkses(),
             ],
             'token' => $token,
@@ -171,7 +171,7 @@ class AuthController extends Controller
             'data' => [
                 'id' => $pengguna->id,
                 'username' => $pengguna->username,
-                'role' => $pengguna->role?->nama_role,
+                'role' => $pengguna->namaRole(),
                 'akses' => $pengguna->daftarAkses(),
             ],
         ], 200);
