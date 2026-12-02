@@ -26,13 +26,19 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   int _lastPage = 1;
   int _totalKegiatan = 0;
   int _requestVersion = 0;
+
   String _roleAktual = '';
+
   late final TextEditingController _namaFilterController;
+
   DateTime? _tanggalDibuatFilter;
   String _statusFilter = 'semua';
+
   Timer? _filterDebounce;
 
-  bool get _bolehKelola => _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
+  bool get _bolehKelola =>
+      _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
+
   bool get _adaFilter =>
       _namaFilterController.text.trim().isNotEmpty ||
       _tanggalDibuatFilter != null ||
@@ -52,6 +58,10 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     super.dispose();
   }
 
+  // =========================================================
+  // AMBIL DATA
+  // =========================================================
+
   Future<void> _ambilDataKegiatan({int? page}) async {
     final halaman = page ?? _currentPage;
     final requestVersion = ++_requestVersion;
@@ -65,24 +75,29 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     try {
       final profil = await AuthService.getProfil();
       final role = profil['role']?.toString();
+
       if (role == null || role.isEmpty) {
         throw Exception('Role pengguna tidak ditemukan.');
       }
 
       if (!mounted || requestVersion != _requestVersion) return;
+
       setState(() => _roleAktual = role);
 
       final namaKegiatan = _namaFilterController.text.trim();
+
       final tanggalDibuat = _tanggalDibuatFilter == null
           ? null
           : _formatTanggalQuery(_tanggalDibuatFilter!);
+
       final status = _statusFilter == 'semua' ? null : _statusFilter;
+
       final response = switch (role) {
         'ketua_rt' => await KegiatanService.getKegiatanKetuaRT(
-          page: halaman,
-          namaKegiatan: namaKegiatan,
-          tanggalDibuat: tanggalDibuat,
-        ),
+            page: halaman,
+            namaKegiatan: namaKegiatan,
+            tanggalDibuat: tanggalDibuat,
+          ),
         'warga_pj_kegiatan_dan_jadwal_ronda' =>
           await KegiatanService.getKegiatanWargaPJ(
             page: halaman,
@@ -97,7 +112,9 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
             tanggalDibuat: tanggalDibuat,
             role: role,
           ),
-        _ => throw Exception('Role pengguna tidak memiliki akses kegiatan.'),
+        _ => throw Exception(
+            'Role pengguna tidak memiliki akses kegiatan.',
+          ),
       };
 
       final data = response['data'];
@@ -107,7 +124,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
         throw Exception('Format data kegiatan tidak valid.');
       }
 
-      final List<Map<String, dynamic>> hasil = data
+      final hasil = data
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
@@ -120,11 +137,18 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
       setState(() {
         _daftarKegiatan = hasil;
+
         _currentPage =
-            int.tryParse(metadata['current_page']?.toString() ?? '') ?? halaman;
-        _lastPage = int.tryParse(metadata['last_page']?.toString() ?? '') ?? 1;
+            int.tryParse(metadata['current_page']?.toString() ?? '') ??
+                halaman;
+
+        _lastPage =
+            int.tryParse(metadata['last_page']?.toString() ?? '') ?? 1;
+
         _totalKegiatan =
-            int.tryParse(metadata['total']?.toString() ?? '') ?? hasil.length;
+            int.tryParse(metadata['total']?.toString() ?? '') ??
+                hasil.length;
+
         _isLoading = false;
       });
     } catch (e) {
@@ -141,17 +165,58 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     await _ambilDataKegiatan(page: _currentPage);
   }
 
-  String _formatTanggalQuery(DateTime tanggal) =>
-      '${tanggal.year.toString().padLeft(4, '0')}-'
-      '${tanggal.month.toString().padLeft(2, '0')}-'
-      '${tanggal.day.toString().padLeft(2, '0')}';
+  // =========================================================
+  // FORMAT TANGGAL
+  // =========================================================
+
+  String _formatTanggalQuery(DateTime tanggal) {
+    return '${tanggal.year.toString().padLeft(4, '0')}-'
+        '${tanggal.month.toString().padLeft(2, '0')}-'
+        '${tanggal.day.toString().padLeft(2, '0')}';
+  }
+
+  String _formatTanggal(String? tanggal) {
+    if (tanggal == null || tanggal.isEmpty) return '-';
+
+    final parsed = DateTime.tryParse(tanggal);
+
+    if (parsed == null) return tanggal;
+
+    const namaBulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    return '${parsed.day} ${namaBulan[parsed.month - 1]} ${parsed.year}';
+  }
+
+  // =========================================================
+  // FILTER
+  // =========================================================
 
   void _jadwalkanPencarianNama(String _) {
     _filterDebounce?.cancel();
+
     setState(() {});
-    _filterDebounce = Timer(const Duration(milliseconds: 350), () {
-      if (mounted) _ambilDataKegiatan(page: 1);
-    });
+
+    _filterDebounce = Timer(
+      const Duration(milliseconds: 350),
+      () {
+        if (mounted) {
+          _ambilDataKegiatan(page: 1);
+        }
+      },
+    );
   }
 
   Future<void> _pilihTanggalDibuat() async {
@@ -161,44 +226,62 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
+
     if (tanggal == null || !mounted) return;
 
     _filterDebounce?.cancel();
+
     setState(() {
-      _tanggalDibuatFilter = DateTime(tanggal.year, tanggal.month, tanggal.day);
+      _tanggalDibuatFilter = DateTime(
+        tanggal.year,
+        tanggal.month,
+        tanggal.day,
+      );
     });
+
     await _ambilDataKegiatan(page: 1);
   }
 
   Future<void> _hapusFilterTanggal() async {
     _filterDebounce?.cancel();
-    setState(() => _tanggalDibuatFilter = null);
+
+    setState(() {
+      _tanggalDibuatFilter = null;
+    });
+
     await _ambilDataKegiatan(page: 1);
   }
 
   Future<void> _bersihkanFilter() async {
     _filterDebounce?.cancel();
     _namaFilterController.clear();
+
     setState(() {
       _tanggalDibuatFilter = null;
       _statusFilter = 'semua';
     });
+
     await _ambilDataKegiatan(page: 1);
   }
 
   Widget _buildFilter() {
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
               controller: _namaFilterController,
               onChanged: _jadwalkanPencarianNama,
+              style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 labelText: 'Nama kegiatan',
+                labelStyle: const TextStyle(fontSize: 12),
                 hintText: 'Cari nama kegiatan',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: const TextStyle(fontSize: 12),
+                prefixIcon: const Icon(Icons.search, size: 19),
                 suffixIcon: _namaFilterController.text.isEmpty
                     ? null
                     : IconButton(
@@ -207,23 +290,41 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                           _namaFilterController.clear();
                           _jadwalkanPencarianNama('');
                         },
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close, size: 18),
                       ),
                 border: const OutlineInputBorder(),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 12,
+                ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 9),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _pilihTanggalDibuat,
-                    icon: const Icon(Icons.calendar_today_outlined),
+                    icon: const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 16,
+                    ),
                     label: Text(
                       _tanggalDibuatFilter == null
-                          ? 'Semua tanggal dibuat'
-                          : 'Dibuat: ${_formatTanggal(_formatTanggalQuery(_tanggalDibuatFilter!))}',
+                          ? 'Semua tanggal'
+                          : _formatTanggal(
+                              _formatTanggalQuery(_tanggalDibuatFilter!),
+                            ),
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 9,
+                      ),
+                      minimumSize: const Size(0, 36),
                     ),
                   ),
                 ),
@@ -231,37 +332,78 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                   IconButton(
                     tooltip: 'Hapus filter tanggal',
                     onPressed: _hapusFilterTanggal,
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close, size: 18),
+                    visualDensity: VisualDensity.compact,
                   ),
               ],
             ),
             if (_bolehKelola) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 9),
               DropdownButtonFormField<String>(
                 initialValue: _statusFilter,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Filter status',
+                  labelStyle: TextStyle(fontSize: 12),
+                  prefixIcon: Icon(Icons.filter_list, size: 19),
                   border: OutlineInputBorder(),
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 10,
+                  ),
                 ),
                 items: const [
-                  DropdownMenuItem(value: 'semua', child: Text('Semua Status')),
+                  DropdownMenuItem(
+                    value: 'semua',
+                    child: Text(
+                      'Semua Status',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                   DropdownMenuItem(
                     value: 'disetujui',
-                    child: Text('Disetujui'),
+                    child: Text(
+                      'Disetujui',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'menunggu_persetujuan',
-                    child: Text('Menunggu Persetujuan'),
+                    child: Text(
+                      'Menunggu Persetujuan',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
-                  DropdownMenuItem(value: 'draft', child: Text('Draft')),
-                  DropdownMenuItem(value: 'ditolak', child: Text('Ditolak')),
-                  DropdownMenuItem(value: 'nonaktif', child: Text('Nonaktif')),
+                  DropdownMenuItem(
+                    value: 'draft',
+                    child: Text(
+                      'Draft',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'ditolak',
+                    child: Text(
+                      'Ditolak',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'nonaktif',
+                    child: Text(
+                      'Nonaktif',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
                 ],
                 onChanged: (status) {
                   if (status == null) return;
+
                   _filterDebounce?.cancel();
+
                   setState(() => _statusFilter = status);
+
                   _ambilDataKegiatan(page: 1);
                 },
               ),
@@ -271,8 +413,17 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: _bersihkanFilter,
-                  icon: const Icon(Icons.filter_alt_off_outlined),
-                  label: const Text('Bersihkan filter'),
+                  icon: const Icon(
+                    Icons.filter_alt_off_outlined,
+                    size: 16,
+                  ),
+                  label: const Text(
+                    'Bersihkan filter',
+                    style: TextStyle(fontSize: 11),
+                  ),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
               ),
           ],
@@ -281,13 +432,19 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     );
   }
 
+  // =========================================================
+  // NAVIGASI
+  // =========================================================
+
   Future<void> _bukaDetail(Map<String, dynamic> kegiatan) async {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
 
     if (id == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('ID kegiatan tidak valid.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ID kegiatan tidak valid.'),
+        ),
+      );
       return;
     }
 
@@ -296,31 +453,53 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       '/detail-kegiatan',
       arguments: {
         'kegiatanId': id,
-        'pengguna': {...widget.pengguna, 'role': _roleAktual},
+        'pengguna': {
+          ...widget.pengguna,
+          'role': _roleAktual,
+        },
       },
     );
-    if (mounted) await _ambilDataKegiatan(page: _currentPage);
+
+    if (mounted) {
+      await _ambilDataKegiatan(page: _currentPage);
+    }
   }
 
-  Future<void> _bukaFormKegiatan({Map<String, dynamic>? kegiatan}) async {
+  Future<void> _bukaFormKegiatan({
+    Map<String, dynamic>? kegiatan,
+  }) async {
     final tersimpan = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => FormKegiatanScreen(kegiatan: kegiatan)),
+      MaterialPageRoute(
+        builder: (_) => FormKegiatanScreen(
+          kegiatan: kegiatan,
+        ),
+      ),
     );
+
     if (tersimpan == true && mounted) {
       await _ambilDataKegiatan(page: _currentPage);
     }
   }
 
-  Future<void> _nonaktifkanKegiatan(Map<String, dynamic> kegiatan) async {
+  // =========================================================
+  // NONAKTIFKAN KEGIATAN
+  // =========================================================
+
+  Future<void> _nonaktifkanKegiatan(
+    Map<String, dynamic> kegiatan,
+  ) async {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
+
     if (id == null) return;
 
     final konfirmasi = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Nonaktifkan kegiatan?'),
-        content: const Text('Kegiatan akan disembunyikan dari warga.'),
+        content: const Text(
+          'Kegiatan akan disembunyikan dari warga.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -333,15 +512,20 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
         ],
       ),
     );
+
     if (konfirmasi != true) return;
 
     try {
       await KegiatanService.nonaktifkanKegiatan(id);
+
       if (!mounted) return;
+
       _tampilkanPesan('Kegiatan berhasil dinonaktifkan.');
+
       await _ambilDataKegiatan(page: _currentPage);
     } catch (e) {
       if (!mounted) return;
+
       _tampilkanPesan(
         e.toString().replaceFirst('Exception: ', ''),
         error: true,
@@ -349,8 +533,15 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     }
   }
 
-  Future<void> _aktifkanKegiatan(Map<String, dynamic> kegiatan) async {
+  // =========================================================
+  // AKTIFKAN KEGIATAN
+  // =========================================================
+
+  Future<void> _aktifkanKegiatan(
+    Map<String, dynamic> kegiatan,
+  ) async {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
+
     if (id == null) return;
 
     final konfirmasi = await showDialog<bool>(
@@ -373,17 +564,23 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
         ],
       ),
     );
+
     if (konfirmasi != true) return;
 
     try {
       await KegiatanService.aktifkanKegiatan(id);
+
       if (!mounted) return;
+
       _tampilkanPesan(
-        'Kegiatan diaktifkan kembali sebagai draft. Ajukan ulang untuk persetujuan.',
+        'Kegiatan diaktifkan kembali sebagai draft. '
+        'Ajukan ulang untuk persetujuan.',
       );
+
       await _ambilDataKegiatan(page: _currentPage);
     } catch (e) {
       if (!mounted) return;
+
       _tampilkanPesan(
         e.toString().replaceFirst('Exception: ', ''),
         error: true,
@@ -391,17 +588,30 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     }
   }
 
-  Future<void> _ajukanKegiatan(Map<String, dynamic> kegiatan) async {
+  // =========================================================
+  // AJUKAN KEGIATAN
+  // =========================================================
+
+  Future<void> _ajukanKegiatan(
+    Map<String, dynamic> kegiatan,
+  ) async {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
+
     if (id == null) return;
 
     try {
       await KegiatanService.ajukanKegiatan(id);
+
       if (!mounted) return;
-      _tampilkanPesan('Kegiatan berhasil diajukan untuk persetujuan.');
+
+      _tampilkanPesan(
+        'Kegiatan berhasil diajukan untuk persetujuan.',
+      );
+
       await _ambilDataKegiatan(page: _currentPage);
     } catch (e) {
       if (!mounted) return;
+
       _tampilkanPesan(
         e.toString().replaceFirst('Exception: ', ''),
         error: true,
@@ -409,7 +619,14 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     }
   }
 
-  void _tampilkanPesan(String pesan, {bool error = false}) {
+  // =========================================================
+  // PESAN
+  // =========================================================
+
+  void _tampilkanPesan(
+    String pesan, {
+    bool error = false,
+  }) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(pesan),
@@ -418,34 +635,9 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     );
   }
 
-  String _formatTanggal(String? tanggal) {
-    if (tanggal == null || tanggal.isEmpty) {
-      return '-';
-    }
-
-    final parsed = DateTime.tryParse(tanggal);
-
-    if (parsed == null) {
-      return tanggal;
-    }
-
-    const namaBulan = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-
-    return '${parsed.day} ${namaBulan[parsed.month - 1]} ${parsed.year}';
-  }
+  // =========================================================
+  // STATUS
+  // =========================================================
 
   String _labelStatus(String? status) {
     switch (status) {
@@ -487,14 +679,21 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
   Widget _buildStatus(String? status) {
     final warna = _warnaStatus(status);
+
     final bolehLihatBadgePersetujuan = const {
       'ketua_rt',
       'warga_pj_kegiatan_dan_jadwal_ronda',
     }.contains(_roleAktual);
-    final tampilkanStatus = status != 'disetujui' || bolehLihatBadgePersetujuan;
-    final tampilkanLabelAktif =
-        bolehLihatBadgePersetujuan &&
-        const {'draft', 'menunggu_persetujuan', 'disetujui'}.contains(status);
+
+    final tampilkanStatus =
+        status != 'disetujui' || bolehLihatBadgePersetujuan;
+
+    final tampilkanLabelAktif = bolehLihatBadgePersetujuan &&
+        const {
+          'draft',
+          'menunggu_persetujuan',
+          'disetujui',
+        }.contains(status);
 
     if (!tampilkanStatus && !tampilkanLabelAktif) {
       return const SizedBox.shrink();
@@ -502,55 +701,76 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
     return Wrap(
       spacing: 6,
-      runSpacing: 6,
+      runSpacing: 5,
       children: [
         if (tampilkanStatus)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: warna.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              _labelStatus(status),
-              style: TextStyle(
-                color: warna,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          _buildBadge(
+            label: _labelStatus(status),
+            warna: warna,
           ),
         if (tampilkanLabelAktif)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.green.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              'Aktif',
-              style: TextStyle(
-                color: Colors.green.shade700,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          _buildBadge(
+            label: 'Aktif',
+            warna: Colors.green,
           ),
       ],
     );
   }
 
+  Widget _buildBadge({
+    required String label,
+    required Color warna,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: warna.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: warna,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  // =========================================================
+  // HEADER
+  // =========================================================
+
   Widget _buildHeader() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 13,
+        vertical: 11,
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
-          const Icon(Icons.event_note_outlined, color: Colors.white, size: 32),
-          const SizedBox(width: 12),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Icon(
+              Icons.event_note_outlined,
+              color: Colors.white,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -559,182 +779,278 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                   'Data Kegiatan',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   'Total $_totalKegiatan kegiatan terdaftar',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.groups_outlined, color: Colors.white, size: 28),
           if (_bolehKelola)
             IconButton(
               tooltip: 'Tambah Kegiatan',
               onPressed: () => _bukaFormKegiatan(),
-              color: Colors.white,
-              icon: const Icon(Icons.add_circle_outline),
+              icon: const Icon(
+                Icons.add_circle_outline,
+                color: Colors.white,
+                size: 23,
+              ),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(
+                minWidth: 36,
+                minHeight: 36,
+              ),
+              padding: EdgeInsets.zero,
             ),
         ],
       ),
     );
   }
 
-  Widget _buildKartuKegiatan(Map<String, dynamic> kegiatan) {
+  // =========================================================
+  // INFORMASI KEGIATAN
+  // =========================================================
+
+  Widget _buildInfo(
+    IconData icon,
+    String teks,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 14,
+          color: Colors.grey.shade600,
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            teks,
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.grey.shade700,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // =========================================================
+  // KARTU KEGIATAN
+  // =========================================================
+
+  Widget _buildKartuKegiatan(
+    Map<String, dynamic> kegiatan,
+  ) {
     final nama = kegiatan['nama_kegiatan']?.toString() ?? '-';
     final jenis = kegiatan['jenis_kegiatan']?.toString() ?? '-';
     final lokasi = kegiatan['lokasi']?.toString() ?? '-';
-    final tanggal = _formatTanggal(kegiatan['tanggal_mulai']?.toString());
+
+    final tanggal = _formatTanggal(
+      kegiatan['tanggal_mulai']?.toString(),
+    );
+
     final status = kegiatan['status']?.toString();
 
+    final warnaUtama = Theme.of(context).colorScheme.primary;
+
     return Card(
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0.5,
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(11),
+        side: BorderSide(
+          color: Colors.grey.shade200,
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
+        padding: const EdgeInsets.all(12),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary
-                    .withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.event_outlined,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    nama,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: warnaUtama.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(9),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
+                  child: Icon(
+                    Icons.event_outlined,
+                    color: warnaUtama,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.category_outlined,
-                        size: 14,
-                        color: Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          jenis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade700,
-                          ),
+                      Text(
+                        nama,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: MainLayout.textColor,
                         ),
                       ),
+                      const SizedBox(height: 7),
+                      _buildStatus(status),
                     ],
                   ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 14,
-                        color: Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          tanggal,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 14,
-                        color: Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          lokasi,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _buildStatus(status),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: 'Lihat detail',
-              onPressed: () => _bukaDetail(kegiatan),
-              icon: const Icon(Icons.visibility_outlined, size: 21),
-              color: Theme.of(context).colorScheme.primary,
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 14,
+              runSpacing: 7,
+              children: [
+                _buildInfo(
+                  Icons.category_outlined,
+                  jenis,
+                ),
+                _buildInfo(
+                  Icons.calendar_today_outlined,
+                  tanggal,
+                ),
+                _buildInfo(
+                  Icons.location_on_outlined,
+                  lokasi,
+                ),
+              ],
             ),
-            if (_bolehKelola) ...[
-              if (status != 'selesai' && status != 'nonaktif')
-                IconButton(
-                  tooltip: 'Edit kegiatan',
-                  onPressed: () => _bukaFormKegiatan(kegiatan: kegiatan),
-                  icon: const Icon(Icons.edit_outlined, size: 21),
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              if (status == 'draft' || status == 'ditolak')
-                IconButton(
-                  tooltip: 'Ajukan persetujuan',
-                  onPressed: () => _ajukanKegiatan(kegiatan),
-                  icon: const Icon(Icons.send_outlined, size: 21),
-                  color: Colors.green.shade700,
-                ),
-              if (status == 'nonaktif')
-                IconButton(
-                  tooltip: 'Aktifkan kegiatan',
-                  onPressed: () => _aktifkanKegiatan(kegiatan),
-                  icon: const Icon(Icons.block_outlined, size: 21),
-                  color: Colors.grey.shade700,
-                )
-              else
-                IconButton(
-                  tooltip: 'Nonaktifkan kegiatan',
-                  onPressed: () => _nonaktifkanKegiatan(kegiatan),
-                  icon: const Icon(Icons.check_circle_outline, size: 21),
-                  color: Colors.green.shade700,
-                ),
-            ],
+            const SizedBox(height: 9),
+            Divider(
+              height: 1,
+              color: Colors.grey.shade200,
+            ),
+            const SizedBox(height: 5),
+            _buildAksiKegiatan(kegiatan, status),
           ],
         ),
       ),
     );
   }
+
+  // =========================================================
+  // AKSI KEGIATAN
+  // =========================================================
+
+  Widget _buildAksiKegiatan(
+    Map<String, dynamic> kegiatan,
+    String? status,
+  ) {
+    final aksi = <Widget>[];
+
+    aksi.add(
+      _buildTombolAksi(
+        icon: Icons.visibility_outlined,
+        label: 'Detail',
+        warna: Theme.of(context).colorScheme.primary,
+        onPressed: () => _bukaDetail(kegiatan),
+      ),
+    );
+
+    if (_bolehKelola) {
+      if (status != 'selesai' && status != 'nonaktif') {
+        aksi.add(
+          _buildTombolAksi(
+            icon: Icons.edit_outlined,
+            label: 'Edit',
+            warna: Theme.of(context).colorScheme.primary,
+            onPressed: () => _bukaFormKegiatan(
+              kegiatan: kegiatan,
+            ),
+          ),
+        );
+      }
+
+      if (status == 'draft' || status == 'ditolak') {
+        aksi.add(
+          _buildTombolAksi(
+            icon: Icons.send_outlined,
+            label: 'Ajukan',
+            warna: Colors.green.shade700,
+            onPressed: () => _ajukanKegiatan(kegiatan),
+          ),
+        );
+      }
+
+      if (status == 'nonaktif') {
+        aksi.add(
+          _buildTombolAksi(
+            icon: Icons.check_circle_outline,
+            label: 'Aktifkan',
+            warna: Colors.green.shade700,
+            onPressed: () => _aktifkanKegiatan(kegiatan),
+          ),
+        );
+      } else {
+        aksi.add(
+          _buildTombolAksi(
+            icon: Icons.block_outlined,
+            label: 'Nonaktifkan',
+            warna: Colors.red.shade700,
+            onPressed: () => _nonaktifkanKegiatan(kegiatan),
+          ),
+        );
+      }
+    }
+
+    return Wrap(
+      spacing: 5,
+      runSpacing: 3,
+      children: aksi,
+    );
+  }
+
+  Widget _buildTombolAksi({
+    required IconData icon,
+    required String label,
+    required Color warna,
+    required VoidCallback onPressed,
+  }) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(
+        icon,
+        size: 15,
+      ),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 11),
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: warna,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 5,
+        ),
+        minimumSize: const Size(0, 30),
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
+  }
+
+  // =========================================================
+  // PAGINATION
+  // =========================================================
 
   Widget _buildPagination() {
     if (_lastPage <= 1) {
@@ -742,119 +1058,205 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton(
-            tooltip: 'Halaman sebelumnya',
+          OutlinedButton(
             onPressed: _currentPage > 1 && !_isLoading
-                ? () => _ambilDataKegiatan(page: _currentPage - 1)
+                ? () => _ambilDataKegiatan(
+                      page: _currentPage - 1,
+                    )
                 : null,
-            icon: const Icon(Icons.chevron_left),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(38, 34),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+            child: const Icon(
+              Icons.chevron_left,
+              size: 19,
+            ),
           ),
+          const SizedBox(width: 12),
           Text(
             'Halaman $_currentPage dari $_lastPage',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: MainLayout.textColor,
+            ),
           ),
-          IconButton(
-            tooltip: 'Halaman berikutnya',
+          const SizedBox(width: 12),
+          OutlinedButton(
             onPressed: _currentPage < _lastPage && !_isLoading
-                ? () => _ambilDataKegiatan(page: _currentPage + 1)
+                ? () => _ambilDataKegiatan(
+                      page: _currentPage + 1,
+                    )
                 : null,
-            icon: const Icon(Icons.chevron_right),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(38, 34),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+            child: const Icon(
+              Icons.chevron_right,
+              size: 19,
+            ),
           ),
         ],
       ),
     );
   }
 
+  // =========================================================
+  // KONTEN UTAMA
+  // =========================================================
+
   Widget _buildKonten() {
     if (_isLoading && _daftarKegiatan.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
     }
 
     if (_errorMessage != null && _daftarKegiatan.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 42, color: Colors.red),
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: () => _ambilDataKegiatan(),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Coba Lagi'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_daftarKegiatan.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _refreshData,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 24),
-            _buildFilter(),
-            const SizedBox(height: 16),
-            const Icon(Icons.event_busy_outlined, size: 52, color: Colors.grey),
-            const SizedBox(height: 12),
-            Center(
-              child: Text(
-                _adaFilter
-                    ? 'Tidak ada kegiatan yang sesuai filter.'
-                    : 'Belum ada kegiatan.',
-                style: const TextStyle(color: Colors.grey, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-      );
+      return _buildError();
     }
 
     return RefreshIndicator(
       onRefresh: _refreshData,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.only(bottom: 12),
         children: [
           _buildHeader(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 11),
           _buildFilter(),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Daftar Kegiatan',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          const SizedBox(height: 13),
+          if (_daftarKegiatan.isEmpty)
+            _buildKosong()
+          else ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Daftar Kegiatan',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: MainLayout.textColor,
+                  ),
+                ),
+                Text(
+                  '$_totalKegiatan kegiatan',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            ..._daftarKegiatan.map(
+              (kegiatan) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _buildKartuKegiatan(kegiatan),
               ),
-              Text(
-                '$_totalKegiatan kegiatan',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ..._daftarKegiatan.map(_buildKartuKegiatan),
-          _buildPagination(),
+            ),
+            _buildPagination(),
+          ],
         ],
       ),
     );
   }
+
+  // =========================================================
+  // KOSONG
+  // =========================================================
+
+  Widget _buildKosong() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 45),
+      child: Column(
+        children: [
+          Icon(
+            Icons.event_busy_outlined,
+            size: 48,
+            color: Colors.grey.shade400,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _adaFilter
+                ? 'Tidak ada kegiatan yang sesuai filter.'
+                : 'Belum ada kegiatan.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 12,
+            ),
+          ),
+          if (_adaFilter) ...[
+            const SizedBox(height: 7),
+            TextButton.icon(
+              onPressed: _bersihkanFilter,
+              icon: const Icon(
+                Icons.filter_alt_off_outlined,
+                size: 16,
+              ),
+              label: const Text(
+                'Bersihkan filter',
+                style: TextStyle(fontSize: 11),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // =========================================================
+  // ERROR
+  // =========================================================
+
+  Widget _buildError() {
+    return Center(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 42,
+                color: Colors.red,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _errorMessage ?? 'Terjadi kesalahan.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: () => _ambilDataKegiatan(),
+                icon: const Icon(
+                  Icons.refresh,
+                  size: 17,
+                ),
+                label: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // =========================================================
+  // HALAMAN UTAMA
+  // =========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -865,38 +1267,71 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       child: Column(
         children: [
           if (_isLoading && _daftarKegiatan.isNotEmpty)
-            const LinearProgressIndicator(),
+            const LinearProgressIndicator(minHeight: 2),
+
           if (_errorMessage != null && _daftarKegiatan.isNotEmpty)
             Material(
               color: Colors.red.shade50,
               child: Padding(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.error_outline,
                       color: Colors.red,
-                      size: 18,
+                      size: 17,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 7),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(fontSize: 12, color: Colors.red),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.red,
+                        ),
                       ),
                     ),
                     IconButton(
                       onPressed: () => _ambilDataKegiatan(),
-                      icon: const Icon(Icons.refresh, size: 18),
+                      icon: const Icon(
+                        Icons.refresh,
+                        size: 17,
+                      ),
+                      visualDensity: VisualDensity.compact,
                     ),
                   ],
                 ),
               ),
             ),
+
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: _buildKonten(),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final lebar = constraints.maxWidth;
+
+                final padding = lebar < 600
+                    ? 12.0
+                    : lebar < 1000
+                        ? 18.0
+                        : 24.0;
+
+                final maxWidth = lebar >= 1200 ? 1050.0 : double.infinity;
+
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: maxWidth,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(padding),
+                      child: _buildKonten(),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],

@@ -17,7 +17,7 @@ class PengumumanApiController extends Controller
             'tanggal_dibuat' => ['nullable', 'date_format:Y-m-d'],
             'status' => [
                 'nullable',
-                Rule::in(['menunggu_persetujuan', 'terbit']),
+                Rule::in(['menunggu_persetujuan', 'ditolak', 'terbit']),
             ],
         ]);
 
@@ -26,7 +26,7 @@ class PengumumanApiController extends Controller
             'pengubah:id,nama',
             'disetujuiOleh:id,nama',
         ])
-            ->whereIn('status', ['menunggu_persetujuan', 'terbit'])
+            ->whereIn('status', ['menunggu_persetujuan', 'ditolak', 'terbit'])
             ->when(
                 $filter['nama_pengumuman'] ?? null,
                 fn ($query, $nama) => $query->where('judul', 'like', "%{$nama}%")
@@ -39,7 +39,10 @@ class PengumumanApiController extends Controller
                 $filter['status'] ?? null,
                 fn ($query, $status) => $query->where('status', $status)
             )
-            ->orderByRaw("CASE WHEN status = 'menunggu_persetujuan' THEN 0 ELSE 1 END")
+            ->orderByRaw(
+                "CASE status WHEN 'menunggu_persetujuan' THEN 0 "
+                ."WHEN 'ditolak' THEN 1 ELSE 2 END"
+            )
             ->orderByDesc('updated_at')
             ->paginate(10);
 
@@ -63,10 +66,10 @@ class PengumumanApiController extends Controller
             'pengubah:id,nama',
             'disetujuiOleh:id,nama',
         ])
-            ->whereIn('status', ['menunggu_persetujuan', 'terbit'])
+            ->whereIn('status', ['menunggu_persetujuan', 'ditolak', 'terbit'])
             ->find($id);
 
-        if (!$pengumuman) {
+        if (! $pengumuman) {
             return response()->json([
                 'berhasil' => false,
                 'pesan' => 'Pengumuman tidak ditemukan.',
@@ -87,7 +90,7 @@ class PengumumanApiController extends Controller
         ]);
 
         $pengumuman = Pengumuman::where('status', 'menunggu_persetujuan')->find($id);
-        if (!$pengumuman) {
+        if (! $pengumuman) {
             return response()->json([
                 'berhasil' => false,
                 'pesan' => 'Pengumuman tidak ditemukan atau sudah diproses.',
@@ -127,7 +130,7 @@ class PengumumanApiController extends Controller
         ]);
 
         $pengumuman = Pengumuman::where('status', 'menunggu_persetujuan')->find($id);
-        if (!$pengumuman) {
+        if (! $pengumuman) {
             return response()->json([
                 'berhasil' => false,
                 'pesan' => 'Pengumuman tidak ditemukan atau sudah diproses.',

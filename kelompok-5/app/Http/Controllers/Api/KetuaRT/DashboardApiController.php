@@ -30,6 +30,10 @@ class DashboardApiController extends Controller
         $totalRole = Role::count();
 
         $totalKegiatanMenunggu = Kegiatan::where('status', 'menunggu_persetujuan')->count();
+        $totalPengumumanMenunggu = Pengumuman::where(
+            'status',
+            'menunggu_persetujuan'
+        )->count();
 
         $pengumumanTerbaru = Pengumuman::with('pengguna:id,nama')
             ->where('status', 'terbit')
@@ -50,6 +54,7 @@ class DashboardApiController extends Controller
                 'total_warga_nonaktif' => $totalWargaNonaktif,
                 'total_role' => $totalRole,
                 'total_kegiatan_menunggu_persetujuan' => $totalKegiatanMenunggu,
+                'total_pengumuman_menunggu_persetujuan' => $totalPengumumanMenunggu,
                 'pengumuman_terbaru' => $pengumumanTerbaru,
                 'aktivitas_terbaru' => $aktivitasTerbaru,
             ],
