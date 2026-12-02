@@ -118,7 +118,7 @@ class KegiatanApiController extends Controller
     {
         return Validator::make($request->all(), [
             'nama_kegiatan' => 'required|string|max:150',
-            'deskripsi' => 'required|string',
+            'deskripsi' => 'nullable|string',
             'jenis_kegiatan' => 'required|string|max:100',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',

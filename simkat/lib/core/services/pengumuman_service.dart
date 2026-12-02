@@ -159,6 +159,16 @@ class PengumumanService {
     );
   }
 
+  static Future<Map<String, dynamic>> batalkanPenolakanPengumuman(
+    int id,
+  ) async {
+    return ApiService.patch(
+      '$_endpointKetuaRT/$id/batalkan-penolakan',
+      body: const {},
+      token: await _getToken(),
+    );
+  }
+
   // Mengubah status pengumuman (Warga PJ)
   static Future<Map<String, dynamic>> ubahStatusPengumuman(
     int id,

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/services/auth_service.dart';
 import '../../core/services/kegiatan_service.dart';
@@ -36,8 +38,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
   Timer? _filterDebounce;
 
-  bool get _bolehKelola =>
-      _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
+  bool get _bolehKelola => _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
 
   bool get _adaFilter =>
       _namaFilterController.text.trim().isNotEmpty ||
@@ -94,10 +95,10 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
       final response = switch (role) {
         'ketua_rt' => await KegiatanService.getKegiatanKetuaRT(
-            page: halaman,
-            namaKegiatan: namaKegiatan,
-            tanggalDibuat: tanggalDibuat,
-          ),
+          page: halaman,
+          namaKegiatan: namaKegiatan,
+          tanggalDibuat: tanggalDibuat,
+        ),
         'warga_pj_kegiatan_dan_jadwal_ronda' =>
           await KegiatanService.getKegiatanWargaPJ(
             page: halaman,
@@ -112,9 +113,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
             tanggalDibuat: tanggalDibuat,
             role: role,
           ),
-        _ => throw Exception(
-            'Role pengguna tidak memiliki akses kegiatan.',
-          ),
+        _ => throw Exception('Role pengguna tidak memiliki akses kegiatan.'),
       };
 
       final data = response['data'];
@@ -139,15 +138,12 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
         _daftarKegiatan = hasil;
 
         _currentPage =
-            int.tryParse(metadata['current_page']?.toString() ?? '') ??
-                halaman;
+            int.tryParse(metadata['current_page']?.toString() ?? '') ?? halaman;
 
-        _lastPage =
-            int.tryParse(metadata['last_page']?.toString() ?? '') ?? 1;
+        _lastPage = int.tryParse(metadata['last_page']?.toString() ?? '') ?? 1;
 
         _totalKegiatan =
-            int.tryParse(metadata['total']?.toString() ?? '') ??
-                hasil.length;
+            int.tryParse(metadata['total']?.toString() ?? '') ?? hasil.length;
 
         _isLoading = false;
       });
@@ -200,6 +196,66 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     return '${parsed.day} ${namaBulan[parsed.month - 1]} ${parsed.year}';
   }
 
+  String _formatTanggalWaktu(dynamic tanggal) {
+    if (tanggal == null || tanggal.toString().isEmpty) return '-';
+
+    final parsed = DateTime.tryParse(tanggal.toString());
+    if (parsed == null) return tanggal.toString();
+
+    final waktu =
+        '${parsed.hour.toString().padLeft(2, '0')}:'
+        '${parsed.minute.toString().padLeft(2, '0')}';
+    return '${_formatTanggal(parsed.toIso8601String())}, pukul $waktu';
+  }
+
+  Future<void> _bagikanKeWhatsApp(Map<String, dynamic> kegiatan) async {
+    final nama = kegiatan['nama_kegiatan']?.toString().trim() ?? '-';
+    final jenis = kegiatan['jenis_kegiatan']?.toString().trim() ?? '-';
+    final lokasi = kegiatan['lokasi']?.toString().trim() ?? '-';
+    final mulai = _formatTanggalWaktu(kegiatan['tanggal_mulai']);
+    final tanggalSelesai = kegiatan['tanggal_selesai'];
+    final jadwal = tanggalSelesai == null
+        ? mulai
+        : '$mulai - ${_formatTanggalWaktu(tanggalSelesai)}';
+    final deskripsi = kegiatan['deskripsi']?.toString().trim() ?? '';
+    final poster = kegiatan['link_poster']?.toString().trim() ?? '';
+
+    final pesan = [
+      'Info Kegiatan RT',
+      '',
+      nama,
+      'Jenis: $jenis',
+      'Waktu: $jadwal',
+      'Lokasi: $lokasi',
+      if (deskripsi.isNotEmpty) 'Deskripsi: $deskripsi',
+      if (poster.isNotEmpty) 'Poster: $poster',
+    ].join('\n');
+
+    final uri = Uri.https('wa.me', '/', {'text': pesan});
+
+    try {
+      final berhasilDibuka = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!berhasilDibuka && mounted) {
+        _tampilkanPesan('Tidak dapat membuka WhatsApp.', error: true);
+      }
+    } on MissingPluginException {
+      if (!mounted) return;
+
+      _tampilkanPesan(
+        'Plugin WhatsApp belum aktif. Hentikan lalu jalankan ulang aplikasi.',
+        error: true,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      _tampilkanPesan('Gagal membuka WhatsApp: ${e.toString()}', error: true);
+    }
+  }
+
   // =========================================================
   // FILTER
   // =========================================================
@@ -209,14 +265,11 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
     setState(() {});
 
-    _filterDebounce = Timer(
-      const Duration(milliseconds: 350),
-      () {
-        if (mounted) {
-          _ambilDataKegiatan(page: 1);
-        }
-      },
-    );
+    _filterDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        _ambilDataKegiatan(page: 1);
+      }
+    });
   }
 
   Future<void> _pilihTanggalDibuat() async {
@@ -232,11 +285,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     _filterDebounce?.cancel();
 
     setState(() {
-      _tanggalDibuatFilter = DateTime(
-        tanggal.year,
-        tanggal.month,
-        tanggal.day,
-      );
+      _tanggalDibuatFilter = DateTime(tanggal.year, tanggal.month, tanggal.day);
     });
 
     await _ambilDataKegiatan(page: 1);
@@ -306,10 +355,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _pilihTanggalDibuat,
-                    icon: const Icon(
-                      Icons.calendar_today_outlined,
-                      size: 16,
-                    ),
+                    icon: const Icon(Icons.calendar_today_outlined, size: 16),
                     label: Text(
                       _tanggalDibuatFilter == null
                           ? 'Semua tanggal'
@@ -356,17 +402,11 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 items: const [
                   DropdownMenuItem(
                     value: 'semua',
-                    child: Text(
-                      'Semua Status',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: Text('Semua Status', style: TextStyle(fontSize: 12)),
                   ),
                   DropdownMenuItem(
                     value: 'disetujui',
-                    child: Text(
-                      'Disetujui',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: Text('Disetujui', style: TextStyle(fontSize: 12)),
                   ),
                   DropdownMenuItem(
                     value: 'menunggu_persetujuan',
@@ -377,24 +417,15 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                   ),
                   DropdownMenuItem(
                     value: 'draft',
-                    child: Text(
-                      'Draft',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: Text('Draft', style: TextStyle(fontSize: 12)),
                   ),
                   DropdownMenuItem(
                     value: 'ditolak',
-                    child: Text(
-                      'Ditolak',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: Text('Ditolak', style: TextStyle(fontSize: 12)),
                   ),
                   DropdownMenuItem(
                     value: 'nonaktif',
-                    child: Text(
-                      'Nonaktif',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: Text('Nonaktif', style: TextStyle(fontSize: 12)),
                   ),
                 ],
                 onChanged: (status) {
@@ -413,10 +444,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: _bersihkanFilter,
-                  icon: const Icon(
-                    Icons.filter_alt_off_outlined,
-                    size: 16,
-                  ),
+                  icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
                   label: const Text(
                     'Bersihkan filter',
                     style: TextStyle(fontSize: 11),
@@ -440,11 +468,9 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
 
     if (id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('ID kegiatan tidak valid.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('ID kegiatan tidak valid.')));
       return;
     }
 
@@ -453,10 +479,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       '/detail-kegiatan',
       arguments: {
         'kegiatanId': id,
-        'pengguna': {
-          ...widget.pengguna,
-          'role': _roleAktual,
-        },
+        'pengguna': {...widget.pengguna, 'role': _roleAktual},
       },
     );
 
@@ -465,16 +488,10 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
     }
   }
 
-  Future<void> _bukaFormKegiatan({
-    Map<String, dynamic>? kegiatan,
-  }) async {
+  Future<void> _bukaFormKegiatan({Map<String, dynamic>? kegiatan}) async {
     final tersimpan = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => FormKegiatanScreen(
-          kegiatan: kegiatan,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => FormKegiatanScreen(kegiatan: kegiatan)),
     );
 
     if (tersimpan == true && mounted) {
@@ -486,9 +503,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   // NONAKTIFKAN KEGIATAN
   // =========================================================
 
-  Future<void> _nonaktifkanKegiatan(
-    Map<String, dynamic> kegiatan,
-  ) async {
+  Future<void> _nonaktifkanKegiatan(Map<String, dynamic> kegiatan) async {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
 
     if (id == null) return;
@@ -497,9 +512,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Nonaktifkan kegiatan?'),
-        content: const Text(
-          'Kegiatan akan disembunyikan dari warga.',
-        ),
+        content: const Text('Kegiatan akan disembunyikan dari warga.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -537,9 +550,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   // AKTIFKAN KEGIATAN
   // =========================================================
 
-  Future<void> _aktifkanKegiatan(
-    Map<String, dynamic> kegiatan,
-  ) async {
+  Future<void> _aktifkanKegiatan(Map<String, dynamic> kegiatan) async {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
 
     if (id == null) return;
@@ -592,9 +603,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   // AJUKAN KEGIATAN
   // =========================================================
 
-  Future<void> _ajukanKegiatan(
-    Map<String, dynamic> kegiatan,
-  ) async {
+  Future<void> _ajukanKegiatan(Map<String, dynamic> kegiatan) async {
     final id = int.tryParse(kegiatan['id']?.toString() ?? '');
 
     if (id == null) return;
@@ -604,9 +613,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
       if (!mounted) return;
 
-      _tampilkanPesan(
-        'Kegiatan berhasil diajukan untuk persetujuan.',
-      );
+      _tampilkanPesan('Kegiatan berhasil diajukan untuk persetujuan.');
 
       await _ambilDataKegiatan(page: _currentPage);
     } catch (e) {
@@ -623,10 +630,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   // PESAN
   // =========================================================
 
-  void _tampilkanPesan(
-    String pesan, {
-    bool error = false,
-  }) {
+  void _tampilkanPesan(String pesan, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(pesan),
@@ -685,15 +689,11 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       'warga_pj_kegiatan_dan_jadwal_ronda',
     }.contains(_roleAktual);
 
-    final tampilkanStatus =
-        status != 'disetujui' || bolehLihatBadgePersetujuan;
+    final tampilkanStatus = status != 'disetujui' || bolehLihatBadgePersetujuan;
 
-    final tampilkanLabelAktif = bolehLihatBadgePersetujuan &&
-        const {
-          'draft',
-          'menunggu_persetujuan',
-          'disetujui',
-        }.contains(status);
+    final tampilkanLabelAktif =
+        bolehLihatBadgePersetujuan &&
+        const {'draft', 'menunggu_persetujuan', 'disetujui'}.contains(status);
 
     if (!tampilkanStatus && !tampilkanLabelAktif) {
       return const SizedBox.shrink();
@@ -704,28 +704,16 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       runSpacing: 5,
       children: [
         if (tampilkanStatus)
-          _buildBadge(
-            label: _labelStatus(status),
-            warna: warna,
-          ),
+          _buildBadge(label: _labelStatus(status), warna: warna),
         if (tampilkanLabelAktif)
-          _buildBadge(
-            label: 'Aktif',
-            warna: Colors.green,
-          ),
+          _buildBadge(label: 'Aktif', warna: Colors.green),
       ],
     );
   }
 
-  Widget _buildBadge({
-    required String label,
-    required Color warna,
-  }) {
+  Widget _buildBadge({required String label, required Color warna}) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: warna.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
@@ -747,10 +735,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
   Widget _buildHeader() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary,
         borderRadius: BorderRadius.circular(10),
@@ -786,10 +771,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 const SizedBox(height: 3),
                 Text(
                   'Total $_totalKegiatan kegiatan terdaftar',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                  ),
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
                 ),
               ],
             ),
@@ -804,10 +786,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 size: 23,
               ),
               visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(
-                minWidth: 36,
-                minHeight: 36,
-              ),
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               padding: EdgeInsets.zero,
             ),
         ],
@@ -819,26 +798,16 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   // INFORMASI KEGIATAN
   // =========================================================
 
-  Widget _buildInfo(
-    IconData icon,
-    String teks,
-  ) {
+  Widget _buildInfo(IconData icon, String teks) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: 14,
-          color: Colors.grey.shade600,
-        ),
+        Icon(icon, size: 14, color: Colors.grey.shade600),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
             teks,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey.shade700,
-            ),
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -850,16 +819,12 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   // KARTU KEGIATAN
   // =========================================================
 
-  Widget _buildKartuKegiatan(
-    Map<String, dynamic> kegiatan,
-  ) {
+  Widget _buildKartuKegiatan(Map<String, dynamic> kegiatan) {
     final nama = kegiatan['nama_kegiatan']?.toString() ?? '-';
     final jenis = kegiatan['jenis_kegiatan']?.toString() ?? '-';
     final lokasi = kegiatan['lokasi']?.toString() ?? '-';
 
-    final tanggal = _formatTanggal(
-      kegiatan['tanggal_mulai']?.toString(),
-    );
+    final tanggal = _formatTanggal(kegiatan['tanggal_mulai']?.toString());
 
     final status = kegiatan['status']?.toString();
 
@@ -870,9 +835,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(11),
-        side: BorderSide(
-          color: Colors.grey.shade200,
-        ),
+        side: BorderSide(color: Colors.grey.shade200),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -920,25 +883,13 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
               spacing: 14,
               runSpacing: 7,
               children: [
-                _buildInfo(
-                  Icons.category_outlined,
-                  jenis,
-                ),
-                _buildInfo(
-                  Icons.calendar_today_outlined,
-                  tanggal,
-                ),
-                _buildInfo(
-                  Icons.location_on_outlined,
-                  lokasi,
-                ),
+                _buildInfo(Icons.category_outlined, jenis),
+                _buildInfo(Icons.calendar_today_outlined, tanggal),
+                _buildInfo(Icons.location_on_outlined, lokasi),
               ],
             ),
             const SizedBox(height: 9),
-            Divider(
-              height: 1,
-              color: Colors.grey.shade200,
-            ),
+            Divider(height: 1, color: Colors.grey.shade200),
             const SizedBox(height: 5),
             _buildAksiKegiatan(kegiatan, status),
           ],
@@ -951,10 +902,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   // AKSI KEGIATAN
   // =========================================================
 
-  Widget _buildAksiKegiatan(
-    Map<String, dynamic> kegiatan,
-    String? status,
-  ) {
+  Widget _buildAksiKegiatan(Map<String, dynamic> kegiatan, String? status) {
     final aksi = <Widget>[];
 
     aksi.add(
@@ -966,6 +914,17 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       ),
     );
 
+    if (status == 'disetujui' || status == 'selesai') {
+      aksi.add(
+        _buildTombolAksi(
+          icon: Icons.chat_outlined,
+          label: 'WhatsApp',
+          warna: const Color(0xFF25D366),
+          onPressed: () => _bagikanKeWhatsApp(kegiatan),
+        ),
+      );
+    }
+
     if (_bolehKelola) {
       if (status != 'selesai' && status != 'nonaktif') {
         aksi.add(
@@ -973,9 +932,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
             icon: Icons.edit_outlined,
             label: 'Edit',
             warna: Theme.of(context).colorScheme.primary,
-            onPressed: () => _bukaFormKegiatan(
-              kegiatan: kegiatan,
-            ),
+            onPressed: () => _bukaFormKegiatan(kegiatan: kegiatan),
           ),
         );
       }
@@ -1012,11 +969,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
       }
     }
 
-    return Wrap(
-      spacing: 5,
-      runSpacing: 3,
-      children: aksi,
-    );
+    return Wrap(spacing: 5, runSpacing: 3, children: aksi);
   }
 
   Widget _buildTombolAksi({
@@ -1027,20 +980,11 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
   }) {
     return TextButton.icon(
       onPressed: onPressed,
-      icon: Icon(
-        icon,
-        size: 15,
-      ),
-      label: Text(
-        label,
-        style: const TextStyle(fontSize: 11),
-      ),
+      icon: Icon(icon, size: 15),
+      label: Text(label, style: const TextStyle(fontSize: 11)),
       style: TextButton.styleFrom(
         foregroundColor: warna,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 5,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         minimumSize: const Size(0, 30),
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1064,19 +1008,14 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
         children: [
           OutlinedButton(
             onPressed: _currentPage > 1 && !_isLoading
-                ? () => _ambilDataKegiatan(
-                      page: _currentPage - 1,
-                    )
+                ? () => _ambilDataKegiatan(page: _currentPage - 1)
                 : null,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(38, 34),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
             ),
-            child: const Icon(
-              Icons.chevron_left,
-              size: 19,
-            ),
+            child: const Icon(Icons.chevron_left, size: 19),
           ),
           const SizedBox(width: 12),
           Text(
@@ -1090,19 +1029,14 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
           const SizedBox(width: 12),
           OutlinedButton(
             onPressed: _currentPage < _lastPage && !_isLoading
-                ? () => _ambilDataKegiatan(
-                      page: _currentPage + 1,
-                    )
+                ? () => _ambilDataKegiatan(page: _currentPage + 1)
                 : null,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(38, 34),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
             ),
-            child: const Icon(
-              Icons.chevron_right,
-              size: 19,
-            ),
+            child: const Icon(Icons.chevron_right, size: 19),
           ),
         ],
       ),
@@ -1115,9 +1049,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
 
   Widget _buildKonten() {
     if (_isLoading && _daftarKegiatan.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (_errorMessage != null && _daftarKegiatan.isEmpty) {
@@ -1150,10 +1082,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 ),
                 Text(
                   '$_totalKegiatan kegiatan',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                 ),
               ],
             ),
@@ -1191,19 +1120,13 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 ? 'Tidak ada kegiatan yang sesuai filter.'
                 : 'Belum ada kegiatan.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
           ),
           if (_adaFilter) ...[
             const SizedBox(height: 7),
             TextButton.icon(
               onPressed: _bersihkanFilter,
-              icon: const Icon(
-                Icons.filter_alt_off_outlined,
-                size: 16,
-              ),
+              icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
               label: const Text(
                 'Bersihkan filter',
                 style: TextStyle(fontSize: 11),
@@ -1227,11 +1150,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.error_outline,
-                size: 42,
-                color: Colors.red,
-              ),
+              const Icon(Icons.error_outline, size: 42, color: Colors.red),
               const SizedBox(height: 10),
               Text(
                 _errorMessage ?? 'Terjadi kesalahan.',
@@ -1241,10 +1160,7 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
               const SizedBox(height: 12),
               ElevatedButton.icon(
                 onPressed: () => _ambilDataKegiatan(),
-                icon: const Icon(
-                  Icons.refresh,
-                  size: 17,
-                ),
+                icon: const Icon(Icons.refresh, size: 17),
                 label: const Text('Coba Lagi'),
               ),
             ],
@@ -1288,18 +1204,12 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.red,
-                        ),
+                        style: const TextStyle(fontSize: 11, color: Colors.red),
                       ),
                     ),
                     IconButton(
                       onPressed: () => _ambilDataKegiatan(),
-                      icon: const Icon(
-                        Icons.refresh,
-                        size: 17,
-                      ),
+                      icon: const Icon(Icons.refresh, size: 17),
                       visualDensity: VisualDensity.compact,
                     ),
                   ],
@@ -1315,16 +1225,14 @@ class _KegiatanScreenState extends State<KegiatanScreen> {
                 final padding = lebar < 600
                     ? 12.0
                     : lebar < 1000
-                        ? 18.0
-                        : 24.0;
+                    ? 18.0
+                    : 24.0;
 
                 final maxWidth = lebar >= 1200 ? 1050.0 : double.infinity;
 
                 return Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: maxWidth,
-                    ),
+                    constraints: BoxConstraints(maxWidth: maxWidth),
                     child: Padding(
                       padding: EdgeInsets.all(padding),
                       child: _buildKonten(),

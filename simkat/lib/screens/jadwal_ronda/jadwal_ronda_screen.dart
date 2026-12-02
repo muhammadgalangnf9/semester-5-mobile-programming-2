@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/services/auth_service.dart';
 import '../../core/services/jadwal_ronda_service.dart';
@@ -57,8 +59,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
   String _filterGang = _semuaGang;
   String _filterHari = _semuaHari;
 
-  bool get bolehKelola =>
-      _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
+  bool get bolehKelola => _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
 
   @override
   void initState() {
@@ -66,22 +67,19 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
 
     _ambilDataJadwal();
 
-    _timerStatusOtomatis = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) {
-        if (!mounted || sedangMemuat || _sedangMemuatStatusOtomatis) return;
+    _timerStatusOtomatis = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted || sedangMemuat || _sedangMemuatStatusOtomatis) return;
 
-        _sedangMemuatStatusOtomatis = true;
+      _sedangMemuatStatusOtomatis = true;
 
-        _ambilDataJadwal(
-          halaman: halamanSekarang,
-          tampilkanMemuat: false,
-          muatProfil: false,
-        ).whenComplete(() {
-          _sedangMemuatStatusOtomatis = false;
-        });
-      },
-    );
+      _ambilDataJadwal(
+        halaman: halamanSekarang,
+        tampilkanMemuat: false,
+        muatProfil: false,
+      ).whenComplete(() {
+        _sedangMemuatStatusOtomatis = false;
+      });
+    });
   }
 
   @override
@@ -143,8 +141,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
           ...opsiGang
               .map((item) => item.toString())
               .where((nama) => nama.isNotEmpty && nama != _semuaGang),
-      }.toList()
-        ..sort();
+      }.toList()..sort();
 
       setState(() {
         daftarJadwal = data is List ? data : [];
@@ -158,10 +155,8 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
         }
 
         if (meta is Map) {
-          halamanSekarang =
-              int.tryParse('${meta['current_page']}') ?? 1;
-          halamanTerakhir =
-              int.tryParse('${meta['last_page']}') ?? 1;
+          halamanSekarang = int.tryParse('${meta['current_page']}') ?? 1;
+          halamanTerakhir = int.tryParse('${meta['last_page']}') ?? 1;
           totalJadwal = int.tryParse('${meta['total']}') ?? 0;
         } else {
           halamanSekarang = 1;
@@ -213,6 +208,79 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
     return peserta is List ? peserta.length : 0;
   }
 
+  Future<void> _bagikanKeWhatsApp(Map<String, dynamic> jadwal) async {
+    final hari = _formatHari(jadwal['hari']);
+    final waktu =
+        '${_formatWaktu(jadwal['waktu_mulai'])} - '
+        '${_formatWaktu(jadwal['waktu_selesai'])}';
+    final gang = jadwal['gang']?.toString().trim() ?? '-';
+    final keterangan = jadwal['keterangan']?.toString().trim() ?? '';
+    final pesertaData = jadwal['peserta'];
+    final peserta = pesertaData is List ? pesertaData : <dynamic>[];
+    final daftarPeserta = peserta
+        .asMap()
+        .entries
+        .map((entry) {
+          final item = entry.value;
+          if (item is! Map) return '- Peserta ${entry.key + 1}';
+
+          final nama = item['nama']?.toString().trim();
+          final blok = item['blok']?.toString().trim();
+          final labelNama = nama == null || nama.isEmpty
+              ? 'Peserta ${entry.key + 1}'
+              : nama;
+          return '- $labelNama${blok == null || blok.isEmpty ? '' : ' (Blok $blok)'}';
+        })
+        .join('\n');
+    final pesan = [
+      'Jadwal Ronda RT',
+      '',
+      'Hari: $hari',
+      'Waktu: $waktu',
+      'Lokasi: $gang',
+      'Peserta:',
+      if (daftarPeserta.isEmpty) '- Belum ada peserta yang tercatat.',
+      if (daftarPeserta.isNotEmpty) daftarPeserta,
+      if (keterangan.isNotEmpty) 'Keterangan: $keterangan',
+    ].join('\n');
+
+    final uri = Uri.https('wa.me', '/', {'text': pesan});
+
+    try {
+      final berhasilDibuka = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!berhasilDibuka && mounted) {
+        _tampilkanPesanBerbagi('Tidak dapat membuka WhatsApp.', error: true);
+      }
+    } on MissingPluginException {
+      if (!mounted) return;
+
+      _tampilkanPesanBerbagi(
+        'Plugin WhatsApp belum aktif. Hentikan lalu jalankan ulang aplikasi.',
+        error: true,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      _tampilkanPesanBerbagi(
+        'Gagal membuka WhatsApp: ${e.toString()}',
+        error: true,
+      );
+    }
+  }
+
+  void _tampilkanPesanBerbagi(String pesan, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(pesan),
+        backgroundColor: error ? Colors.red : null,
+      ),
+    );
+  }
+
   // =========================================================
   // NAVIGASI
   // =========================================================
@@ -225,10 +293,8 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DetailJadwalRondaScreen(
-          jadwalId: jadwalId,
-          role: _roleAktual,
-        ),
+        builder: (_) =>
+            DetailJadwalRondaScreen(jadwalId: jadwalId, role: _roleAktual),
       ),
     );
   }
@@ -236,9 +302,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
   Future<void> _bukaForm({Map<String, dynamic>? jadwal}) async {
     final tersimpan = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => FormJadwalRondaScreen(jadwal: jadwal),
-      ),
+      MaterialPageRoute(builder: (_) => FormJadwalRondaScreen(jadwal: jadwal)),
     );
 
     if (tersimpan == true && mounted) {
@@ -249,9 +313,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
   Future<void> _bukaScanner() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const ScanRondaScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const ScanRondaScreen()),
     );
 
     if (mounted) {
@@ -278,9 +340,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
 
     await showDialog<void>(
       context: context,
-      builder: (_) => QrJadwalRondaDialog(
-        jadwalId: jadwalId,
-      ),
+      builder: (_) => QrJadwalRondaDialog(jadwalId: jadwalId),
     );
   }
 
@@ -316,9 +376,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              statusBaru == 'aktif' ? 'Aktifkan' : 'Nonaktifkan',
-            ),
+            child: Text(statusBaru == 'aktif' ? 'Aktifkan' : 'Nonaktifkan'),
           ),
         ],
       ),
@@ -327,10 +385,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
     if (konfirmasi != true) return;
 
     try {
-      await JadwalRondaService.ubahStatusJadwalRonda(
-        id,
-        statusBaru,
-      );
+      await JadwalRondaService.ubahStatusJadwalRonda(id, statusBaru);
 
       if (!mounted) return;
 
@@ -350,9 +405,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
           backgroundColor: Colors.red,
         ),
       );
@@ -424,18 +477,12 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
               items: [
                 const DropdownMenuItem(
                   value: _semuaHari,
-                  child: Text(
-                    _semuaHari,
-                    style: TextStyle(fontSize: 13),
-                  ),
+                  child: Text(_semuaHari, style: TextStyle(fontSize: 13)),
                 ),
                 ..._daftarHari.map(
                   (hari) => DropdownMenuItem(
                     value: hari,
-                    child: Text(
-                      hari,
-                      style: const TextStyle(fontSize: 13),
-                    ),
+                    child: Text(hari, style: const TextStyle(fontSize: 13)),
                   ),
                 ),
               ],
@@ -452,11 +499,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
 
             if (vertikal) {
               return Column(
-                children: [
-                  filterGang,
-                  const SizedBox(height: 9),
-                  filterHari,
-                ],
+                children: [filterGang, const SizedBox(height: 9), filterHari],
               );
             }
 
@@ -489,8 +532,8 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
           final padding = lebar < 600
               ? 12.0
               : lebar < 1000
-                  ? 18.0
-                  : 24.0;
+              ? 18.0
+              : 24.0;
 
           return Padding(
             padding: EdgeInsets.all(padding),
@@ -505,9 +548,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
                   _buildFilter(),
                 ],
                 const SizedBox(height: 12),
-                Expanded(
-                  child: _buildDaftarJadwal(),
-                ),
+                Expanded(child: _buildDaftarJadwal()),
                 if (!sedangMemuat &&
                     pesanError == null &&
                     daftarJadwal.isNotEmpty)
@@ -595,16 +636,9 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      icon: Icon(
-        icon,
-        color: MainLayout.primaryColor,
-        size: 21,
-      ),
+      icon: Icon(icon, color: MainLayout.primaryColor, size: 21),
       visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(
-        minWidth: 36,
-        minHeight: 36,
-      ),
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       padding: EdgeInsets.zero,
     );
   }
@@ -616,10 +650,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
   Widget _buildRingkasan() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: MainLayout.primaryColor,
         borderRadius: BorderRadius.circular(10),
@@ -646,10 +677,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
               children: [
                 const Text(
                   'Total Jadwal',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 11),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -679,9 +707,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
 
   Widget _buildDaftarJadwal() {
     if (sedangMemuat) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (pesanError != null) {
@@ -693,9 +719,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: () => _ambilDataJadwal(
-        halaman: halamanSekarang,
-      ),
+      onRefresh: () => _ambilDataJadwal(halaman: halamanSekarang),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 8),
@@ -729,9 +753,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: const Color(0xFFE2E8F0),
-        ),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -770,11 +792,11 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
                             color: MainLayout.textColor,
                           ),
                         ),
-                       if (statusKehadiran != null &&
-                          (statusKehadiran == 'hadir' ||
-                              statusKehadiran == 'belum_hadir' ||
-                              statusKehadiran == 'tidak_hadir'))
-                        _buildBadgeKehadiran(statusKehadiran),
+                        if (statusKehadiran != null &&
+                            (statusKehadiran == 'hadir' ||
+                                statusKehadiran == 'belum_hadir' ||
+                                statusKehadiran == 'tidak_hadir'))
+                          _buildBadgeKehadiran(statusKehadiran),
                       ],
                     ),
                     if (bolehKelola) ...[
@@ -795,21 +817,12 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
                 Icons.access_time,
                 '$waktuMulai - $waktuSelesai',
               ),
-              _buildInfoJadwal(
-                Icons.location_on_outlined,
-                gang,
-              ),
-              _buildInfoJadwal(
-                Icons.people_outline,
-                '$jumlahPeserta peserta',
-              ),
+              _buildInfoJadwal(Icons.location_on_outlined, gang),
+              _buildInfoJadwal(Icons.people_outline, '$jumlahPeserta peserta'),
             ],
           ),
           const SizedBox(height: 9),
-          const Divider(
-            height: 1,
-            color: Color(0xFFE2E8F0),
-          ),
+          const Divider(height: 1, color: Color(0xFFE2E8F0)),
           const SizedBox(height: 5),
           _buildAksiJadwal(jadwal, status),
         ],
@@ -821,18 +834,11 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: 14,
-          color: MainLayout.mutedColor,
-        ),
+        Icon(icon, size: 14, color: MainLayout.mutedColor),
         const SizedBox(width: 4),
         Text(
           teks,
-          style: const TextStyle(
-            fontSize: 11,
-            color: MainLayout.mutedColor,
-          ),
+          style: const TextStyle(fontSize: 11, color: MainLayout.mutedColor),
         ),
       ],
     );
@@ -845,26 +851,23 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
     final warnaLatar = hadir
         ? const Color(0xFFDCFCE7)
         : tidakHadir
-            ? const Color(0xFFFEE2E2)
-            : const Color(0xFFFEF3C7);
+        ? const Color(0xFFFEE2E2)
+        : const Color(0xFFFEF3C7);
 
     final warnaTeks = hadir
         ? Colors.green.shade800
         : tidakHadir
-            ? Colors.red.shade800
-            : Colors.amber.shade900;
+        ? Colors.red.shade800
+        : Colors.amber.shade900;
 
     final label = hadir
         ? 'Hadir'
         : tidakHadir
-            ? 'Tidak hadir'
-            : 'Belum hadir';
+        ? 'Tidak hadir'
+        : 'Belum hadir';
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 7,
-        vertical: 3,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: warnaLatar,
         borderRadius: BorderRadius.circular(20),
@@ -908,10 +911,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
   // TOMBOL AKSI KARTU
   // =========================================================
 
-  Widget _buildAksiJadwal(
-    Map<String, dynamic> jadwal,
-    String status,
-  ) {
+  Widget _buildAksiJadwal(Map<String, dynamic> jadwal, String status) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final kecil = constraints.maxWidth < 370;
@@ -940,15 +940,26 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
           ),
         );
 
+        if (status == 'aktif') {
+          aksi.add(
+            _buildTombolAksi(
+              icon: Icons.chat_outlined,
+              label: 'WhatsApp',
+              tooltip: 'Bagikan jadwal via WhatsApp',
+              onPressed: () => _bagikanKeWhatsApp(jadwal),
+              warna: const Color(0xFF25D366),
+            ),
+          );
+        }
+
         if (bolehKelola) {
           aksi.add(
             _buildTombolAksi(
               icon: Icons.edit_outlined,
               label: 'Edit',
               tooltip: 'Edit jadwal',
-              onPressed: () => _bukaForm(
-                jadwal: Map<String, dynamic>.from(jadwal),
-              ),
+              onPressed: () =>
+                  _bukaForm(jadwal: Map<String, dynamic>.from(jadwal)),
               warna: MainLayout.primaryColor,
             ),
           );
@@ -962,9 +973,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
               tooltip: status == 'aktif'
                   ? 'Nonaktifkan jadwal'
                   : 'Aktifkan jadwal',
-              onPressed: () => _ubahStatus(
-                Map<String, dynamic>.from(jadwal),
-              ),
+              onPressed: () => _ubahStatus(Map<String, dynamic>.from(jadwal)),
               warna: status == 'aktif'
                   ? Colors.red.shade700
                   : Colors.green.shade700,
@@ -973,11 +982,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
         }
 
         if (kecil) {
-          return Wrap(
-            spacing: 5,
-            runSpacing: 3,
-            children: aksi,
-          );
+          return Wrap(spacing: 5, runSpacing: 3, children: aksi);
         }
 
         return Row(
@@ -1004,16 +1009,10 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
       child: TextButton.icon(
         onPressed: onPressed,
         icon: Icon(icon, size: 15),
-        label: Text(
-          label,
-          style: const TextStyle(fontSize: 11),
-        ),
+        label: Text(label, style: const TextStyle(fontSize: 11)),
         style: TextButton.styleFrom(
           foregroundColor: warna,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 5,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           minimumSize: const Size(0, 30),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           visualDensity: VisualDensity.compact,
@@ -1042,20 +1041,14 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
           Center(
             child: Text(
               'Belum ada jadwal ronda aktif.',
-              style: TextStyle(
-                color: MainLayout.mutedColor,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: MainLayout.mutedColor, fontSize: 13),
             ),
           ),
           SizedBox(height: 5),
           Center(
             child: Text(
               'Tarik ke bawah untuk memuat ulang.',
-              style: TextStyle(
-                color: MainLayout.mutedColor,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: MainLayout.mutedColor, fontSize: 11),
             ),
           ),
         ],
@@ -1101,9 +1094,7 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
-                onPressed: () => _ambilDataJadwal(
-                  halaman: halamanSekarang,
-                ),
+                onPressed: () => _ambilDataJadwal(halaman: halamanSekarang),
                 icon: const Icon(Icons.refresh, size: 17),
                 label: const Text('Coba Lagi'),
               ),
@@ -1126,20 +1117,12 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
         children: [
           OutlinedButton.icon(
             onPressed: halamanSekarang > 1
-                ? () => _ambilDataJadwal(
-                      halaman: halamanSekarang - 1,
-                    )
+                ? () => _ambilDataJadwal(halaman: halamanSekarang - 1)
                 : null,
             icon: const Icon(Icons.chevron_left, size: 17),
-            label: const Text(
-              'Sebelumnya',
-              style: TextStyle(fontSize: 11),
-            ),
+            label: const Text('Sebelumnya', style: TextStyle(fontSize: 11)),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 9,
-                vertical: 7,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               minimumSize: const Size(0, 34),
               visualDensity: VisualDensity.compact,
             ),
@@ -1154,20 +1137,12 @@ class _JadwalRondaScreenState extends State<JadwalRondaScreen> {
           ),
           OutlinedButton.icon(
             onPressed: halamanSekarang < halamanTerakhir
-                ? () => _ambilDataJadwal(
-                      halaman: halamanSekarang + 1,
-                    )
+                ? () => _ambilDataJadwal(halaman: halamanSekarang + 1)
                 : null,
             icon: const Icon(Icons.chevron_right, size: 17),
-            label: const Text(
-              'Berikutnya',
-              style: TextStyle(fontSize: 11),
-            ),
+            label: const Text('Berikutnya', style: TextStyle(fontSize: 11)),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 9,
-                vertical: 7,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               minimumSize: const Size(0, 34),
               visualDensity: VisualDensity.compact,
             ),

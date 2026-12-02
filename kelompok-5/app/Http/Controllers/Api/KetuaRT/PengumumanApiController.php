@@ -161,4 +161,37 @@ class PengumumanApiController extends Controller
             ]),
         ]);
     }
+
+    public function batalkanPenolakan(Request $request, $id)
+    {
+        $pengumuman = Pengumuman::where('status', 'ditolak')->find($id);
+
+        if (! $pengumuman) {
+            return response()->json([
+                'berhasil' => false,
+                'pesan' => 'Pengumuman tidak ditemukan atau belum ditolak.',
+            ], 404);
+        }
+
+        $pengumuman->update([
+            'status' => 'menunggu_persetujuan',
+            'pengubah_id' => $request->user()->id,
+            'disetujui_oleh' => null,
+            'catatan_persetujuan' => null,
+            'diterbitkan_pada' => null,
+            'dinonaktifkan_pada' => null,
+        ]);
+
+        LogAktivitas::create([
+            'pengguna_id' => $request->user()->id,
+            'aktivitas' => 'Membatalkan penolakan pengumuman',
+            'deskripsi' => "Mengembalikan pengumuman {$pengumuman->judul} menjadi menunggu persetujuan.",
+        ]);
+
+        return response()->json([
+            'berhasil' => true,
+            'pesan' => 'Penolakan pengumuman berhasil dibatalkan.',
+            'data' => $pengumuman,
+        ]);
+    }
 }

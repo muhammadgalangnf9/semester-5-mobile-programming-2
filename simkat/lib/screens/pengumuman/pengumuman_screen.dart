@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/services/auth_service.dart';
 import '../../core/services/pengumuman_service.dart';
@@ -11,10 +13,7 @@ import 'form_pengumuman_screen.dart';
 class PengumumanScreen extends StatefulWidget {
   final Map<String, dynamic> pengguna;
 
-  const PengumumanScreen({
-    super.key,
-    required this.pengguna,
-  });
+  const PengumumanScreen({super.key, required this.pengguna});
 
   @override
   State<PengumumanScreen> createState() => _PengumumanScreenState();
@@ -42,8 +41,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
 
   final Set<int> _sedangDiproses = {};
 
-  bool get _bolehKelola =>
-      _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
+  bool get _bolehKelola => _roleAktual == 'warga_pj_kegiatan_dan_jadwal_ronda';
 
   bool get _bolehTinjau => _roleAktual == 'ketua_rt';
 
@@ -100,10 +98,9 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
           ? null
           : _formatTanggalQuery(_tanggalDibuatFilter!);
 
-      final status =
-          (_bolehKelola || _bolehTinjau) && _statusFilter != 'semua'
-              ? _statusFilter
-              : null;
+      final status = (_bolehKelola || _bolehTinjau) && _statusFilter != 'semua'
+          ? _statusFilter
+          : null;
 
       final response = _bolehKelola
           ? await PengumumanService.getPengumumanKelola(
@@ -155,14 +152,11 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
 
     setState(() {});
 
-    _filterDebounce = Timer(
-      const Duration(milliseconds: 350),
-      () {
-        if (mounted) {
-          _ambilDataPengumuman(page: 1);
-        }
-      },
-    );
+    _filterDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        _ambilDataPengumuman(page: 1);
+      }
+    });
   }
 
   Future<void> _pilihTanggalDibuat() async {
@@ -178,11 +172,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     _filterDebounce?.cancel();
 
     setState(() {
-      _tanggalDibuatFilter = DateTime(
-        tanggal.year,
-        tanggal.month,
-        tanggal.day,
-      );
+      _tanggalDibuatFilter = DateTime(tanggal.year, tanggal.month, tanggal.day);
     });
 
     await _ambilDataPengumuman(page: 1);
@@ -227,15 +217,11 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     }
   }
 
-  Future<void> _bukaFormPengumuman({
-    Map<String, dynamic>? pengumuman,
-  }) async {
+  Future<void> _bukaFormPengumuman({Map<String, dynamic>? pengumuman}) async {
     final tersimpan = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => FormPengumumanScreen(
-          pengumuman: pengumuman,
-        ),
+        builder: (_) => FormPengumumanScreen(pengumuman: pengumuman),
       ),
     );
 
@@ -252,14 +238,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     final hasil = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          judul,
-          style: const TextStyle(fontSize: 17),
-        ),
-        content: Text(
-          pesan,
-          style: const TextStyle(fontSize: 13),
-        ),
+        title: Text(judul, style: const TextStyle(fontSize: 17)),
+        content: Text(pesan, style: const TextStyle(fontSize: 13)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -305,9 +285,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
           backgroundColor: Colors.red.shade700,
         ),
       );
@@ -320,12 +298,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     }
   }
 
-  Future<void> _hapusPengumuman(
-    Map<String, dynamic> pengumuman,
-  ) async {
-    final id = int.tryParse(
-      pengumuman['id']?.toString() ?? '',
-    );
+  Future<void> _hapusPengumuman(Map<String, dynamic> pengumuman) async {
+    final id = int.tryParse(pengumuman['id']?.toString() ?? '');
 
     if (id == null) return;
 
@@ -344,18 +318,15 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     );
   }
 
-  Future<void> _aktifkanPengumuman(
-    Map<String, dynamic> pengumuman,
-  ) async {
-    final id = int.tryParse(
-      pengumuman['id']?.toString() ?? '',
-    );
+  Future<void> _aktifkanPengumuman(Map<String, dynamic> pengumuman) async {
+    final id = int.tryParse(pengumuman['id']?.toString() ?? '');
 
     if (id == null) return;
 
     final konfirmasi = await _konfirmasiAksi(
       judul: 'Aktifkan sebagai draft?',
-      pesan: 'Pengumuman akan aktif kembali sebagai draft dan perlu '
+      pesan:
+          'Pengumuman akan aktif kembali sebagai draft dan perlu '
           'diajukan untuk persetujuan Ketua RT sebelum diterbitkan.',
       teksTombol: 'Aktifkan',
     );
@@ -369,18 +340,15 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     );
   }
 
-  Future<void> _ajukanPengumuman(
-    Map<String, dynamic> pengumuman,
-  ) async {
-    final id = int.tryParse(
-      pengumuman['id']?.toString() ?? '',
-    );
+  Future<void> _ajukanPengumuman(Map<String, dynamic> pengumuman) async {
+    final id = int.tryParse(pengumuman['id']?.toString() ?? '');
 
     if (id == null) return;
 
     final konfirmasi = await _konfirmasiAksi(
       judul: 'Ajukan persetujuan?',
-      pesan: 'Pengumuman akan dikirim kepada Ketua RT untuk diperiksa '
+      pesan:
+          'Pengumuman akan dikirim kepada Ketua RT untuk diperiksa '
           'sebelum diterbitkan.',
       teksTombol: 'Ajukan',
     );
@@ -398,9 +366,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     if (tanggal == null) return '-';
 
     try {
-      final date = DateTime.parse(
-        tanggal.toString(),
-      ).toLocal();
+      final date = DateTime.parse(tanggal.toString()).toLocal();
 
       final hari = date.day.toString().padLeft(2, '0');
       final bulan = date.month.toString().padLeft(2, '0');
@@ -413,16 +379,76 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
   }
 
   String _cuplikanIsi(String isi) {
-    final teks = isi.replaceAll(
-      RegExp(r'<[^>]*>'),
-      '',
-    ).trim();
+    final teks = isi.replaceAll(RegExp(r'<[^>]*>'), '').trim();
 
     if (teks.length > 120) {
       return '${teks.substring(0, 120)}...';
     }
 
     return teks;
+  }
+
+  Future<void> _bagikanKeWhatsApp(Map<String, dynamic> pengumuman) async {
+    final judul = pengumuman['judul']?.toString().trim() ?? '-';
+    final isi = (pengumuman['isi']?.toString() ?? '')
+        .replaceAll(
+          RegExp(r'<br\s*/?>|</(p|div|li)\s*>', caseSensitive: false),
+          '\n',
+        )
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll(RegExp(r'[ \t]+'), ' ')
+        .replaceAll(RegExp(r'\n\s*\n+'), '\n\n')
+        .trim();
+    final tanggal = _formatTanggal(pengumuman['diterbitkan_pada']);
+    final pesan = [
+      'Pengumuman RT',
+      '',
+      judul,
+      'Diterbitkan: $tanggal',
+      if (isi.isNotEmpty) '',
+      if (isi.isNotEmpty) isi,
+    ].join('\n');
+
+    await _bukaWhatsApp(pesan);
+  }
+
+  Future<void> _bukaWhatsApp(String pesan) async {
+    final uri = Uri.https('wa.me', '/', {'text': pesan});
+
+    try {
+      final berhasilDibuka = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!berhasilDibuka && mounted) {
+        _tampilkanPesanBerbagi('Tidak dapat membuka WhatsApp.', error: true);
+      }
+    } on MissingPluginException {
+      if (!mounted) return;
+
+      _tampilkanPesanBerbagi(
+        'Plugin WhatsApp belum aktif. Hentikan lalu jalankan ulang aplikasi.',
+        error: true,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      _tampilkanPesanBerbagi(
+        'Gagal membuka WhatsApp: ${e.toString()}',
+        error: true,
+      );
+    }
+  }
+
+  void _tampilkanPesanBerbagi(String pesan, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(pesan),
+        backgroundColor: error ? Colors.red.shade700 : null,
+      ),
+    );
   }
 
   Widget _buildStatus(String status) {
@@ -451,10 +477,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
 
     Widget badge(String teks, Color warnaBadge) {
       return Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 4,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: warnaBadge.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
@@ -475,8 +498,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
       runSpacing: 5,
       children: [
         badge(label, warna),
-        if (tampilkanLabelAktif)
-          badge('Aktif', Colors.green.shade700),
+        if (tampilkanLabelAktif) badge('Aktif', Colors.green.shade700),
       ],
     );
   }
@@ -487,9 +509,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: Colors.grey.shade200,
-        ),
+        border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(
         children: [
@@ -502,14 +522,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
               labelText: 'Nama pengumuman',
               labelStyle: const TextStyle(fontSize: 11),
               hintText: 'Cari nama pengumuman...',
-              hintStyle: TextStyle(
-                fontSize: 11,
-                color: Colors.grey.shade500,
-              ),
-              prefixIcon: const Icon(
-                Icons.search,
-                size: 19,
-              ),
+              hintStyle: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+              prefixIcon: const Icon(Icons.search, size: 19),
               suffixIcon: _namaFilterController.text.isEmpty
                   ? null
                   : IconButton(
@@ -519,10 +533,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                         _namaFilterController.clear();
                         _jadwalkanPencarianNama('');
                       },
-                      icon: const Icon(
-                        Icons.close,
-                        size: 18,
-                      ),
+                      icon: const Icon(Icons.close, size: 18),
                     ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -539,10 +550,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _pilihTanggalDibuat,
-                  icon: const Icon(
-                    Icons.calendar_today_outlined,
-                    size: 15,
-                  ),
+                  icon: const Icon(Icons.calendar_today_outlined, size: 15),
                   label: Text(
                     _tanggalDibuatFilter == null
                         ? 'Semua tanggal'
@@ -575,10 +583,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                     minHeight: 32,
                   ),
                   onPressed: _hapusFilterTanggal,
-                  icon: const Icon(
-                    Icons.close,
-                    size: 18,
-                  ),
+                  icon: const Icon(Icons.close, size: 18),
                 ),
             ],
           ),
@@ -591,6 +596,14 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                 isDense: true,
                 labelText: 'Filter label',
                 labelStyle: const TextStyle(fontSize: 11),
+                suffix: Text(
+                  'Total: $_totalPengumuman',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.blue.shade800,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(7),
                 ),
@@ -599,20 +612,14 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                   vertical: 9,
                 ),
               ),
-              style: const TextStyle(
-                fontSize: 11,
-                color: Colors.black87,
-              ),
+              style: const TextStyle(fontSize: 11, color: Colors.black87),
               items: [
                 const DropdownMenuItem(
                   value: 'semua',
                   child: Text('Semua Label'),
                 ),
                 if (_bolehKelola)
-                  const DropdownMenuItem(
-                    value: 'draft',
-                    child: Text('Draft'),
-                  ),
+                  const DropdownMenuItem(value: 'draft', child: Text('Draft')),
                 const DropdownMenuItem(
                   value: 'menunggu_persetujuan',
                   child: Text('Menunggu Persetujuan'),
@@ -650,10 +657,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 onPressed: _bersihkanFilter,
-                icon: const Icon(
-                  Icons.filter_alt_off_outlined,
-                  size: 15,
-                ),
+                icon: const Icon(Icons.filter_alt_off_outlined, size: 15),
                 label: const Text(
                   'Bersihkan filter',
                   style: TextStyle(fontSize: 10),
@@ -725,18 +729,14 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
         height: 34,
         decoration: BoxDecoration(
           border: Border.all(
-            color: enabled
-                ? Colors.grey.shade300
-                : Colors.grey.shade200,
+            color: enabled ? Colors.grey.shade300 : Colors.grey.shade200,
           ),
           borderRadius: BorderRadius.circular(7),
         ),
         child: Icon(
           icon,
           size: 21,
-          color: enabled
-              ? Colors.blue.shade700
-              : Colors.grey.shade300,
+          color: enabled ? Colors.blue.shade700 : Colors.grey.shade300,
         ),
       ),
     );
@@ -763,20 +763,14 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
             const SizedBox(height: 2),
             Text(
               'Informasi dan pemberitahuan lingkungan RT.',
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
             ),
           ],
         ),
         if (_bolehKelola)
           ElevatedButton.icon(
             onPressed: () => _bukaFormPengumuman(),
-            icon: const Icon(
-              Icons.add,
-              size: 17,
-            ),
+            icon: const Icon(Icons.add, size: 17),
             label: const Text(
               'Tambah Pengumuman',
               style: TextStyle(fontSize: 11),
@@ -785,10 +779,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
               backgroundColor: Colors.blue.shade700,
               foregroundColor: Colors.white,
               elevation: 0,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 11,
-                vertical: 9,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
               minimumSize: const Size(0, 36),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -799,55 +790,9 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     );
   }
 
-  Widget _buildInfoTotal() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 9,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: Colors.blue.shade100,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.campaign_outlined,
-            color: Colors.blue.shade700,
-            size: 21,
-          ),
-          const SizedBox(width: 9),
-          Text(
-            'Total Pengumuman',
-            style: TextStyle(
-              color: Colors.blue.shade800,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            '$_totalPengumuman',
-            style: TextStyle(
-              color: Colors.blue.shade900,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildDaftarPengumuman() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (_errorMessage != null) {
@@ -855,11 +800,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.error_outline,
-              color: Colors.red,
-              size: 38,
-            ),
+            const Icon(Icons.error_outline, color: Colors.red, size: 38),
             const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -874,14 +815,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
               onPressed: () {
                 _ambilDataPengumuman(page: _currentPage);
               },
-              icon: const Icon(
-                Icons.refresh,
-                size: 16,
-              ),
-              label: const Text(
-                'Coba Lagi',
-                style: TextStyle(fontSize: 11),
-              ),
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Coba Lagi', style: TextStyle(fontSize: 11)),
             ),
           ],
         ),
@@ -897,11 +832,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             const SizedBox(height: 65),
-            const Icon(
-              Icons.campaign_outlined,
-              size: 42,
-              color: Colors.grey,
-            ),
+            const Icon(Icons.campaign_outlined, size: 42, color: Colors.grey),
             const SizedBox(height: 10),
             Center(
               child: Text(
@@ -909,10 +840,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
                     ? 'Tidak ada pengumuman yang sesuai filter.'
                     : 'Belum ada pengumuman.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: Colors.grey, fontSize: 12),
               ),
             ),
           ],
@@ -942,12 +870,8 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     );
   }
 
-  Widget _buildKartuPengumuman(
-    Map<String, dynamic> pengumuman,
-  ) {
-    final id = int.tryParse(
-      pengumuman['id']?.toString() ?? '',
-    );
+  Widget _buildKartuPengumuman(Map<String, dynamic> pengumuman) {
+    final id = int.tryParse(pengumuman['id']?.toString() ?? '');
 
     final judul = pengumuman['judul']?.toString() ?? '-';
     final isi = pengumuman['isi']?.toString() ?? '';
@@ -962,20 +886,17 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     final labelTanggal = status == 'terbit'
         ? 'Diterbitkan'
         : status == 'menunggu_persetujuan'
-            ? 'Diajukan'
-            : 'Diperbarui';
+        ? 'Diajukan'
+        : 'Diperbarui';
 
-    final sedangDiproses =
-        id != null && _sedangDiproses.contains(id);
+    final sedangDiproses = id != null && _sedangDiproses.contains(id);
 
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(9),
-        side: BorderSide(
-          color: Colors.grey.shade200,
-        ),
+        side: BorderSide(color: Colors.grey.shade200),
       ),
       child: Padding(
         padding: const EdgeInsets.all(10),
@@ -1071,15 +992,28 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     return Row(
       children: [
         const Spacer(),
+        if (status == 'terbit')
+          TextButton.icon(
+            onPressed: sedangDiproses
+                ? null
+                : () => _bagikanKeWhatsApp(pengumuman),
+            icon: const Icon(Icons.chat_outlined, size: 17),
+            label: const Text('WhatsApp', style: TextStyle(fontSize: 11)),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF25D366),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              minimumSize: const Size(0, 32),
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
         if (sedangDiproses)
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: SizedBox(
               width: 15,
               height: 15,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
           ),
         _buildActionButton(
@@ -1097,9 +1031,7 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
             color: Colors.green.shade700,
             onPressed: id == null || sedangDiproses
                 ? null
-                : () => _bukaFormPengumuman(
-                      pengumuman: pengumuman,
-                    ),
+                : () => _bukaFormPengumuman(pengumuman: pengumuman),
           ),
           if (status == 'draft' || status == 'ditolak')
             _buildActionButton(
@@ -1144,17 +1076,10 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
     return IconButton(
       tooltip: tooltip,
       visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(
-        minWidth: 34,
-        minHeight: 34,
-      ),
+      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
       padding: EdgeInsets.zero,
       onPressed: onPressed,
-      icon: Icon(
-        icon,
-        size: 18,
-        color: color,
-      ),
+      icon: Icon(icon, size: 18, color: color),
     );
   }
 
@@ -1175,15 +1100,10 @@ class _PengumumanScreenState extends State<PengumumanScreen> {
               children: [
                 _buildHeader(isDesktop),
                 const SizedBox(height: 11),
-                _buildInfoTotal(),
-                const SizedBox(height: 11),
                 _buildFilter(),
                 const SizedBox(height: 10),
-                Expanded(
-                  child: _buildDaftarPengumuman(),
-                ),
-                if (!_isLoading && _errorMessage == null)
-                  _buildPagination(),
+                Expanded(child: _buildDaftarPengumuman()),
+                if (!_isLoading && _errorMessage == null) _buildPagination(),
               ],
             ),
           );

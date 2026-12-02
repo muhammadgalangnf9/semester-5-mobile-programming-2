@@ -291,8 +291,11 @@ class _DetailKegiatanScreenState extends State<DetailKegiatanScreen> {
             return _barisKomponen(
               icon: Icons.person_outline,
               judul: item['jabatan']?.toString() ?? 'Panitia',
-              keterangan:
-                  '${item['nama_panitia'] ?? '-'}\n${item['tugas'] ?? ''}',
+              keterangan: [
+                item['nama_panitia']?.toString() ?? '-',
+                if (item['tugas']?.toString().trim().isNotEmpty == true)
+                  item['tugas'].toString(),
+              ].join('\n'),
             );
           }),
       ],
@@ -334,15 +337,25 @@ class _DetailKegiatanScreenState extends State<DetailKegiatanScreen> {
         else
           ...daftar.map((item) {
             final jenis = item['jenis_transaksi']?.toString() ?? '-';
+            final jenisLabel = jenis == 'pemasukan'
+                ? 'PEMASUKAN'
+                : jenis == 'pengeluaran'
+                ? 'PENGELUARAN'
+                : jenis.toUpperCase();
 
             return _barisKomponen(
               icon: jenis == 'pemasukan'
                   ? Icons.arrow_downward
                   : Icons.arrow_upward,
               judul: item['kategori']?.toString() ?? '-',
-              keterangan:
-                  '${jenis.toUpperCase()} • ${_formatTanggal(item['tanggal_transaksi'])}\n'
-                  '${_formatNominal(item['nominal'])} • ${item['keterangan'] ?? '-'}',
+              keterangan: [
+                '$jenisLabel • ${_formatTanggal(item['tanggal_transaksi'])}',
+                _formatNominal(item['nominal']),
+                if (item['keterangan']?.toString().trim().isNotEmpty == true)
+                  item['keterangan'].toString(),
+                if (item['link_bukti']?.toString().trim().isNotEmpty == true)
+                  'Bukti: ${item['link_bukti']}',
+              ].join('\n'),
             );
           }),
       ],
@@ -351,6 +364,14 @@ class _DetailKegiatanScreenState extends State<DetailKegiatanScreen> {
 
   Widget _buildPeserta() {
     final daftar = _ambilDaftar('peserta');
+
+    String labelStatus(String? status) => switch (status) {
+      'hadir' => 'Hadir',
+      'tidak_hadir' => 'Tidak Hadir',
+      'izin' => 'Izin',
+      'sakit' => 'Sakit',
+      _ => 'Belum Dikonfirmasi',
+    };
 
     return _buildBagian(
       judul: 'Peserta Kegiatan',
@@ -364,8 +385,8 @@ class _DetailKegiatanScreenState extends State<DetailKegiatanScreen> {
               icon: Icons.person_outline,
               judul: item['nama']?.toString() ?? '-',
               keterangan:
-                  '${item['gang'] ?? 'Gang -'} • ${item['status_kehadiran'] ?? 'belum_dikonfirmasi'}\n'
-                  '${item['keterangan'] ?? ''}',
+                  '${item['gang'] ?? 'Gang -'} • ${labelStatus(item['status_kehadiran']?.toString())}'
+                  '${item['keterangan']?.toString().trim().isNotEmpty == true ? '\n${item['keterangan']}' : ''}',
             );
           }),
       ],
@@ -388,9 +409,10 @@ class _DetailKegiatanScreenState extends State<DetailKegiatanScreen> {
                   ? Icons.videocam_outlined
                   : Icons.image_outlined,
               judul: item['nama_dokumentasi']?.toString() ?? '-',
-              keterangan:
-                  '${item['jenis']?.toString().toUpperCase() ?? '-'}\n'
-                  '${item['link_drive'] ?? '-'}',
+              keterangan: [
+                item['jenis']?.toString().toUpperCase() ?? '-',
+                'Google Drive: ${item['link_drive'] ?? '-'}',
+              ].join('\n'),
             );
           }),
       ],
@@ -625,12 +647,92 @@ class _DetailKegiatanScreenState extends State<DetailKegiatanScreen> {
     }
   }
 
+  Future<void> _batalkanPenolakan() async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Batalkan Penolakan'),
+        content: const Text(
+          'Kegiatan akan dikembalikan menjadi Menunggu Persetujuan '
+          'agar dapat ditinjau ulang oleh Ketua RT.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Batalkan Penolakan'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi != true) return;
+
+    setState(() => _isProcessing = true);
+    try {
+      await KegiatanService.batalkanPenolakanKegiatan(widget.kegiatanId);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Penolakan dibatalkan. Kegiatan menunggu persetujuan.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      await _ambilDetailKegiatan();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
   Widget _buildTombolPersetujuan() {
+    final status = _kegiatan?['status']?.toString();
+
+    if (_roleAktual == 'ketua_rt' && status == 'ditolak') {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _isProcessing ? null : _batalkanPenolakan,
+            icon: _isProcessing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.cancel_outlined, size: 18),
+            label: const Text('Batalkan Penolakan'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red,
+              side: const BorderSide(color: Colors.red),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (_roleAktual != 'ketua_rt') {
       return const SizedBox.shrink();
     }
-
-    final status = _kegiatan?['status']?.toString();
 
     // Tombol untuk kegiatan yang menunggu persetujuan
     if (status == 'menunggu_persetujuan') {

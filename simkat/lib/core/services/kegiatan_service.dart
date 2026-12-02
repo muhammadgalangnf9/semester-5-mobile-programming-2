@@ -113,6 +113,16 @@ class KegiatanService {
     );
   }
 
+  // Membatalkan penolakan kegiatan
+  static Future<Map<String, dynamic>> batalkanPenolakanKegiatan(int id) async {
+    final token = await _getToken();
+
+    return await ApiService.put(
+      '$_endpointKetuaRT/$id/batalkan-penolakan',
+      token: token,
+    );
+  }
+
   // =====================================================
   // WARGA PJ KEGIATAN DAN JADWAL RONDA
   // =====================================================

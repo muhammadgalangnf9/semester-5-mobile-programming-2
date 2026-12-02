@@ -208,6 +208,59 @@ class _DetailPengumumanScreenState extends State<DetailPengumumanScreen> {
     }
   }
 
+  Future<void> _batalkanPenolakan() async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Batalkan Penolakan'),
+        content: const Text(
+          'Pengumuman akan dikembalikan menjadi Menunggu Persetujuan '
+          'agar dapat ditinjau ulang oleh Ketua RT.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Batalkan Penolakan'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi != true) return;
+
+    setState(() => _isProcessing = true);
+    try {
+      await PengumumanService.batalkanPenolakanPengumuman(widget.pengumumanId);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Penolakan dibatalkan. Pengumuman menunggu persetujuan.',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+      await _ambilDetailPengumuman();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -228,8 +281,34 @@ class _DetailPengumumanScreenState extends State<DetailPengumumanScreen> {
   }
 
   Widget? _buildAksiPersetujuan() {
-    if (_roleAktual != 'ketua_rt' ||
-        _pengumuman?['status'] != 'menunggu_persetujuan') {
+    final status = _pengumuman?['status']?.toString();
+
+    if (_roleAktual == 'ketua_rt' && status == 'ditolak') {
+      return SafeArea(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: OutlinedButton.icon(
+            onPressed: _isProcessing ? null : _batalkanPenolakan,
+            icon: _isProcessing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.cancel_outlined, size: 18),
+            label: const Text('Batalkan Penolakan'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red,
+              side: const BorderSide(color: Colors.red),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_roleAktual != 'ketua_rt' || status != 'menunggu_persetujuan') {
       return null;
     }
 
