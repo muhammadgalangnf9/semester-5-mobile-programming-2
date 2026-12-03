@@ -272,13 +272,13 @@ class RondaQrAndFineApiTest extends ApplicationTestCase
         $jadwal = $this->buatJadwal([$peserta->id]);
         $daftarJadwal = app(WargaJadwalRondaApiController::class);
 
-        Carbon::setTestNow(Carbon::parse('2026-12-07 22:00:00', 'Asia/Jakarta'));
-        $statusSebelumLewatSatuMenit = $daftarJadwal
+        Carbon::setTestNow(Carbon::parse('2026-12-07 21:59:59', 'Asia/Jakarta'));
+        $statusSebelumJadwalSelesai = $daftarJadwal
             ->index($this->request([], $peserta))
             ->getData(true)['data'][0]['status_kehadiran_anda'];
-        $this->assertSame('belum_hadir', $statusSebelumLewatSatuMenit);
+        $this->assertSame('belum_hadir', $statusSebelumJadwalSelesai);
 
-        Carbon::setTestNow(Carbon::parse('2026-12-07 22:01:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-12-07 22:00:00', 'Asia/Jakarta'));
         $statusSesudahJadwal = $daftarJadwal
             ->index($this->request([], $peserta))
             ->getData(true)['data'][0]['status_kehadiran_anda'];
@@ -455,6 +455,63 @@ class RondaQrAndFineApiTest extends ApplicationTestCase
             'id' => $denda->id,
             'status' => 'sudah_bayar',
         ]);
+    }
+
+    public function test_global_nominal_is_saved_when_settings_row_is_missing(): void
+    {
+        $manager = $this->buatPengguna(4, 'PJ Iuran');
+        $controller = app(DendaRondaApiController::class);
+
+        DB::table('pengaturan_denda_ronda')->where('id', 1)->delete();
+
+        $response = $controller->simpanNominal(
+            $this->request(['nominal' => 12500], $manager)
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(
+            12500,
+            $response->getData(true)['data']['nominal']
+        );
+        $this->assertSame(
+            12500,
+            $controller
+                ->nominal($this->request([], $manager))
+                ->getData(true)['data']['nominal']
+        );
+        $this->assertDatabaseHas('pengaturan_denda_ronda', [
+            'id' => 1,
+            'nominal' => 12500,
+        ]);
+    }
+
+    public function test_saving_nominal_after_schedule_end_succeeds_before_scheduler_generates_fine(): void
+    {
+        $manager = $this->buatPengguna(4, 'PJ Iuran');
+        $peserta = $this->buatPengguna(3, 'Peserta');
+        $this->buatJadwal([$peserta->id]);
+        $controller = app(DendaRondaApiController::class);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-07 22:02:00', 'Asia/Jakarta'));
+
+        $response = $controller->simpanNominal(
+            $this->request(['nominal' => 12500], $manager)
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(
+            12500,
+            $response->getData(true)['data']['nominal']
+        );
+        $this->assertSame(0, DendaRonda::count());
+
+        $this->artisan('denda-ronda:generate')->assertExitCode(0);
+
+        $denda = DendaRonda::firstOrFail();
+        $this->assertSame($peserta->id, $denda->pengguna_id);
+        $this->assertSame('2026-12-07', $denda->tanggal_denda->toDateString());
+        $this->assertSame(12500, $denda->nominal);
+        $this->assertSame('belum_bayar', $denda->status);
     }
 
     public function test_automatic_fine_is_created_only_after_the_schedule_ends(): void

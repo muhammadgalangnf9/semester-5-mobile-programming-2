@@ -17,7 +17,7 @@ class DashboardApiController extends Controller
      */
     public function index(Request $request)
     {
-        $roleWarga = [2, 3];
+        $roleWarga = [1, 2, 3, 4];
 
         $totalWargaAktif = Pengguna::whereIn('role_id', $roleWarga)
             ->where('status', 'aktif')
