@@ -98,11 +98,13 @@ class DendaRondaApiController extends Controller
                 ->lockForUpdate()
                 ->find(1);
             if ($pengaturan === null) {
-                $pengaturan = PengaturanDendaRonda::create(['id' => 1]);
+                $pengaturan = new PengaturanDendaRonda();
+                $pengaturan->id = 1;
+                $pengaturan->save();
             }
 
             $berlakuSejak = $pengaturan->berlaku_sejak
-                ?? now(config('app.timezone'));
+                ?? now(config('app.timezone'))->startOfDay();
             $pengaturan->update([
                 'nominal' => $validated['nominal'],
                 'berlaku_sejak' => $berlakuSejak,

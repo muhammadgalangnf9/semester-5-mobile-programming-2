@@ -55,13 +55,12 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
     'Desember',
   ];
 
-  String get _role =>
-      widget.pengguna['role']?.toString() ?? '';
+  String get _role => widget.pengguna['role']?.toString() ?? '';
 
   bool get _bolehKelola => const {
-        'warga_pj_iuran_dan_denda_ronda',
-        'warga_pj_iuran',
-      }.contains(_role);
+    'warga_pj_iuran_dan_denda_ronda',
+    'warga_pj_iuran',
+  }.contains(_role);
 
   bool get _adaFilter =>
       _namaFilterController.text.trim().isNotEmpty ||
@@ -119,43 +118,33 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
           bulan: _filterBulan,
           tahun: _filterTahun,
         ),
-        if (_bolehKelola)
-          DendaRondaService.getNominalDendaRonda(),
+        if (_bolehKelola) DendaRondaService.getNominalDendaRonda(),
       ]);
 
       final responseDenda = responses[0];
 
       final dendaData = responseDenda['data'];
 
-      final pengaturanData =
-          _bolehKelola ? responses[1]['data'] : null;
+      final pengaturanData = _bolehKelola ? responses[1]['data'] : null;
 
       final metadataData = responseDenda['meta'];
 
-      if (dendaData is! List ||
-          (_bolehKelola && pengaturanData is! Map)) {
-        throw Exception(
-          'Format data denda ronda tidak valid.',
-        );
+      if (dendaData is! List || (_bolehKelola && pengaturanData is! Map)) {
+        throw Exception('Format data denda ronda tidak valid.');
       }
 
       final denda = dendaData
           .whereType<Map>()
-          .map(
-            (item) => Map<String, dynamic>.from(item),
-          )
+          .map((item) => Map<String, dynamic>.from(item))
           .toList();
 
       final metadata = metadataData is Map
           ? Map<String, dynamic>.from(metadataData)
           : <String, dynamic>{};
 
-      final pengaturan =
-          pengaturanData is Map ? pengaturanData : null;
+      final pengaturan = pengaturanData is Map ? pengaturanData : null;
 
-      final nominal = int.tryParse(
-        pengaturan?['nominal']?.toString() ?? '',
-      );
+      final nominal = int.tryParse(pengaturan?['nominal']?.toString() ?? '');
 
       if (!mounted || requestVersion != _requestVersion) {
         return;
@@ -165,20 +154,12 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
         _denda = denda;
         _nominal = nominal;
 
-        _nominalController.text =
-            nominal?.toString() ?? '';
+        _nominalController.text = nominal?.toString() ?? '';
 
         _currentPage =
-            int.tryParse(
-              metadata['current_page']?.toString() ?? '',
-            ) ??
-            page;
+            int.tryParse(metadata['current_page']?.toString() ?? '') ?? page;
 
-        _lastPage =
-            int.tryParse(
-              metadata['last_page']?.toString() ?? '',
-            ) ??
-            1;
+        _lastPage = int.tryParse(metadata['last_page']?.toString() ?? '') ?? 1;
 
         _isLoading = false;
       });
@@ -199,14 +180,11 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
 
     setState(() {});
 
-    _filterDebounce = Timer(
-      const Duration(milliseconds: 350),
-      () {
-        if (mounted) {
-          _ambilData(page: 1);
-        }
-      },
-    );
+    _filterDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        _ambilData(page: 1);
+      }
+    });
   }
 
   Future<void> _ubahFilter({
@@ -252,31 +230,20 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
       decoration: const InputDecoration(
         labelText: 'Bulan denda',
         border: OutlineInputBorder(),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
-        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
       items: [
-        const DropdownMenuItem<int?>(
-          value: null,
-          child: Text('Semua bulan'),
-        ),
+        const DropdownMenuItem<int?>(value: null, child: Text('Semua bulan')),
         ...List.generate(
           _namaBulan.length,
           (index) => DropdownMenuItem<int?>(
             value: index + 1,
-            child: Text(
-              _namaBulan[index],
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(_namaBulan[index], overflow: TextOverflow.ellipsis),
           ),
         ),
       ],
-      onChanged: (bulan) => _ubahFilter(
-        bulan: bulan,
-        hapusBulan: bulan == null,
-      ),
+      onChanged: (bulan) =>
+          _ubahFilter(bulan: bulan, hapusBulan: bulan == null),
     );
 
     final filterTahun = DropdownButtonFormField<int?>(
@@ -285,30 +252,20 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
       decoration: const InputDecoration(
         labelText: 'Tahun denda',
         border: OutlineInputBorder(),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
-        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
       items: [
-        const DropdownMenuItem<int?>(
-          value: null,
-          child: Text('Semua tahun'),
-        ),
+        const DropdownMenuItem<int?>(value: null, child: Text('Semua tahun')),
         ...List.generate(
           tahunSekarang - 1999,
           (index) => DropdownMenuItem<int?>(
             value: tahunSekarang - index,
-            child: Text(
-              (tahunSekarang - index).toString(),
-            ),
+            child: Text((tahunSekarang - index).toString()),
           ),
         ),
       ],
-      onChanged: (tahun) => _ubahFilter(
-        tahun: tahun,
-        hapusTahun: tahun == null,
-      ),
+      onChanged: (tahun) =>
+          _ubahFilter(tahun: tahun, hapusTahun: tahun == null),
     );
 
     return Card(
@@ -326,24 +283,17 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
                 hintText: 'Masukkan nama warga',
                 labelStyle: const TextStyle(fontSize: 13),
                 hintStyle: const TextStyle(fontSize: 12),
-                prefixIcon: const Icon(
-                  Icons.search,
-                  size: 20,
-                ),
-                suffixIcon:
-                    _namaFilterController.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Hapus pencarian',
-                            onPressed: () {
-                              _namaFilterController.clear();
-                              _jadwalkanPencarianNama('');
-                            },
-                            icon: const Icon(
-                              Icons.close,
-                              size: 19,
-                            ),
-                          ),
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _namaFilterController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Hapus pencarian',
+                        onPressed: () {
+                          _namaFilterController.clear();
+                          _jadwalkanPencarianNama('');
+                        },
+                        icon: const Icon(Icons.close, size: 19),
+                      ),
                 border: const OutlineInputBorder(),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -374,14 +324,9 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
                   onPressed: _bersihkanFilter,
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
-                  icon: const Icon(
-                    Icons.filter_alt_off_outlined,
-                    size: 17,
-                  ),
+                  icon: const Icon(Icons.filter_alt_off_outlined, size: 17),
                   label: const Text(
                     'Bersihkan filter',
                     style: TextStyle(fontSize: 12),
@@ -399,9 +344,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
       return;
     }
 
-    final nominal = int.tryParse(
-      _nominalController.text.trim(),
-    );
+    final nominal = int.tryParse(_nominalController.text.trim());
 
     if (nominal == null || nominal < 1) {
       setState(() {
@@ -416,43 +359,36 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
     });
 
     try {
-      final response =
-          await DendaRondaService.simpanNominalDendaRonda(
-        nominal,
-      );
+      final response = await DendaRondaService.simpanNominalDendaRonda(nominal);
 
       final data = response['data'];
 
       if (data is! Map) {
+        throw Exception('Format pengaturan nominal denda tidak valid.');
+      }
+
+      if (response['berhasil'] != true) {
         throw Exception(
-          'Format pengaturan nominal denda tidak valid.',
+          response['pesan']?.toString() ??
+              'Nominal denda tidak berhasil disimpan.',
         );
       }
 
-      final nominalTersimpan = int.tryParse(
-        data['nominal']?.toString() ?? '',
-      );
+      final nominalTersimpan = int.tryParse(data['nominal']?.toString() ?? '');
 
       if (nominalTersimpan == null) {
-        throw Exception(
-          'Nominal denda tidak berhasil disimpan.',
-        );
+        throw Exception('Nominal denda tidak berhasil disimpan.');
       }
 
       if (!mounted) return;
 
       setState(() {
         _nominal = nominalTersimpan;
-        _nominalController.text =
-            nominalTersimpan.toString();
+        _nominalController.text = nominalTersimpan.toString();
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Nominal denda otomatis disimpan.',
-          ),
-        ),
+        const SnackBar(content: Text('Nominal denda otomatis disimpan.')),
       );
     } catch (error) {
       if (!mounted) return;
@@ -495,9 +431,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
   }
 
   String _tanggal(dynamic value) {
-    final date = DateTime.tryParse(
-      value?.toString() ?? '',
-    );
+    final date = DateTime.tryParse(value?.toString() ?? '');
 
     if (date == null) return '-';
 
@@ -507,9 +441,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
   }
 
   String _tanggalWaktuPelunasan(dynamic value) {
-    final date = DateTime.tryParse(
-      value?.toString() ?? '',
-    );
+    final date = DateTime.tryParse(value?.toString() ?? '');
 
     if (date == null) {
       return 'Tanggal pelunasan tidak tercatat';
@@ -521,8 +453,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
   }
 
   String _rupiah(dynamic amount) {
-    final value =
-        int.tryParse(amount?.toString() ?? '') ?? 0;
+    final value = int.tryParse(amount?.toString() ?? '') ?? 0;
 
     return value.toString().replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
@@ -530,15 +461,12 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
     );
   }
 
-  String _labelJadwal(
-    Map<String, dynamic>? jadwal,
-  ) {
+  String _labelJadwal(Map<String, dynamic>? jadwal) {
     if (jadwal == null) return 'Jadwal ronda';
 
     final hari = jadwal['hari'];
 
-    final hariText =
-        hari is List ? hari.join(', ') : '-';
+    final hariText = hari is List ? hari.join(', ') : '-';
 
     final waktu =
         '${_formatWaktu(jadwal['waktu_mulai'])} - '
@@ -550,9 +478,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
   String _formatWaktu(dynamic value) {
     final waktu = value?.toString() ?? '';
 
-    return waktu.length < 5
-        ? '--:--'
-        : waktu.substring(0, 5);
+    return waktu.length < 5 ? '--:--' : waktu.substring(0, 5);
   }
 
   Widget _buildPengaturanNominal() {
@@ -615,9 +541,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
               TextFormField(
                 controller: _nominalController,
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 style: const TextStyle(fontSize: 13),
                 decoration: const InputDecoration(
                   labelText: 'Nominal global (Rp)',
@@ -629,9 +553,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
                   ),
                 ),
                 validator: (value) {
-                  final amount = int.tryParse(
-                    value?.trim() ?? '',
-                  );
+                  final amount = int.tryParse(value?.trim() ?? '');
 
                   return amount == null || amount < 1
                       ? 'Masukkan nominal lebih dari nol.'
@@ -644,20 +566,15 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed:
-                      _isSaving ? null : _simpanNominal,
+                  onPressed: _isSaving ? null : _simpanNominal,
                   style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 11,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
                   ),
                   child: _isSaving
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Text(
                           'Simpan nominal',
@@ -672,9 +589,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
     );
   }
 
-  Widget _buildDenda(
-    Map<String, dynamic> denda,
-  ) {
+  Widget _buildDenda(Map<String, dynamic> denda) {
     final jadwalData = denda['jadwal_ronda'];
 
     final jadwal = jadwalData is Map
@@ -683,16 +598,11 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
 
     final pengguna = denda['pengguna'];
 
-    final namaWarga = pengguna is Map
-        ? pengguna['nama']?.toString() ?? ''
-        : '';
+    final namaWarga = pengguna is Map ? pengguna['nama']?.toString() ?? '' : '';
 
-    final sudahBayar =
-        denda['status'] == 'sudah_bayar';
+    final sudahBayar = denda['status'] == 'sudah_bayar';
 
-    final id = int.tryParse(
-      denda['id']?.toString() ?? '',
-    );
+    final id = int.tryParse(denda['id']?.toString() ?? '');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -729,8 +639,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         namaWarga,
@@ -776,8 +685,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Jadwal ronda',
@@ -790,10 +698,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
                   const SizedBox(height: 3),
                   Text(
                     _labelJadwal(jadwal),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      height: 1.4,
-                    ),
+                    style: const TextStyle(fontSize: 11, height: 1.4),
                   ),
                 ],
               ),
@@ -815,9 +720,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    sudahBayar
-                        ? 'Sudah bayar'
-                        : 'Belum bayar',
+                    sudahBayar ? 'Sudah bayar' : 'Belum bayar',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -828,24 +731,16 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
                   ),
                 ),
                 const Spacer(),
-                if (_bolehKelola &&
-                    !sudahBayar &&
-                    id != null)
+                if (_bolehKelola && !sudahBayar && id != null)
                   TextButton.icon(
                     onPressed: _isChangingStatus
                         ? null
                         : () => _tandaiSudahBayar(id),
                     style: TextButton.styleFrom(
-                      visualDensity:
-                          VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                      ),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    icon: const Icon(
-                      Icons.check_circle_outline,
-                      size: 16,
-                    ),
+                    icon: const Icon(Icons.check_circle_outline, size: 16),
                     label: const Text(
                       'Tandai lunas',
                       style: TextStyle(fontSize: 11),
@@ -858,10 +753,7 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
               const SizedBox(height: 4),
               Text(
                 'Lunas pada ${_tanggalWaktuPelunasan(denda['dibayar_pada'])}',
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: Color(0xFF64748B),
-                ),
+                style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
               ),
             ],
           ],
@@ -883,26 +775,19 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: _currentPage > 1
-                ? () => _ambilData(
-                      page: _currentPage - 1,
-                    )
+                ? () => _ambilData(page: _currentPage - 1)
                 : null,
             icon: const Icon(Icons.chevron_left),
             tooltip: 'Halaman sebelumnya',
           ),
           Text(
             'Halaman $_currentPage dari $_lastPage',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: _currentPage < _lastPage
-                ? () => _ambilData(
-                      page: _currentPage + 1,
-                    )
+                ? () => _ambilData(page: _currentPage + 1)
                 : null,
             icon: const Icon(Icons.chevron_right),
             tooltip: 'Halaman berikutnya',
@@ -932,31 +817,22 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
       );
     }
 
-    return Column(
-      children: daftar.map(_buildDenda).toList(),
-    );
+    return Column(children: daftar.map(_buildDenda).toList());
   }
 
   Widget _buildBody() {
     if (_isLoading && _denda.isEmpty && _nominal == null) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
-    if (_errorMessage != null &&
-        _denda.isEmpty &&
-        _nominal == null) {
+    if (_errorMessage != null && _denda.isEmpty && _nominal == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-              ),
+              Text(_errorMessage!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _ambilData,
@@ -970,15 +846,11 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
     }
 
     final dendaBelumLunas = _denda
-        .where(
-          (denda) => denda['status'] != 'sudah_bayar',
-        )
+        .where((denda) => denda['status'] != 'sudah_bayar')
         .toList();
 
     final riwayatPelunasan = _denda
-        .where(
-          (denda) => denda['status'] == 'sudah_bayar',
-        )
+        .where((denda) => denda['status'] == 'sudah_bayar')
         .toList();
 
     return LayoutBuilder(
@@ -988,25 +860,17 @@ class _DendaRondaScreenState extends State<DendaRondaScreen> {
         final horizontalPadding = width < 400
             ? 10.0
             : width < 700
-                ? 14.0
-                : 20.0;
+            ? 14.0
+            : 20.0;
 
         return Column(
           children: [
-            if (_isLoading)
-              const LinearProgressIndicator(
-                minHeight: 2,
-              ),
+            if (_isLoading) const LinearProgressIndicator(minHeight: 2),
 
             if (_errorMessage != null)
               Container(
                 width: double.infinity,
-                margin: const EdgeInsets.fromLTRB(
-                  12,
-                  8,
-                  12,
-                  0,
-                ),
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEE2E2),

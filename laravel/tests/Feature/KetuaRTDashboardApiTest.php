@@ -57,17 +57,16 @@ class KetuaRTDashboardApiTest extends ApplicationTestCase
     public function test_dashboard_counts_pending_announcements_separately_from_published(): void
     {
         DB::table('role')->insert([
-            'nama_role' => 'ketua_rt',
-            'created_at' => now(),
-            'updated_at' => now(),
+            ['id' => 1, 'nama_role' => 'ketua_rt', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 2, 'nama_role' => 'warga_pj_kegiatan_dan_jadwal_ronda', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 3, 'nama_role' => 'warga_biasa', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 4, 'nama_role' => 'warga_pj_iuran_dan_denda_ronda', 'created_at' => now(), 'updated_at' => now()],
         ]);
         DB::table('pengguna')->insert([
-            'id' => 1,
-            'role_id' => 1,
-            'nama' => 'Ketua RT',
-            'status' => 'aktif',
-            'created_at' => now(),
-            'updated_at' => now(),
+            ['id' => 1, 'role_id' => 1, 'nama' => 'Ketua RT', 'status' => 'aktif', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 2, 'role_id' => 2, 'nama' => 'PJ Ronda', 'status' => 'aktif', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 3, 'role_id' => 3, 'nama' => 'Warga', 'status' => 'nonaktif', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 4, 'role_id' => 4, 'nama' => 'PJ Iuran', 'status' => 'aktif', 'created_at' => now(), 'updated_at' => now()],
         ]);
         DB::table('pengumuman')->insert([
             [
@@ -98,6 +97,8 @@ class KetuaRTDashboardApiTest extends ApplicationTestCase
         );
         $data = $response->getData(true)['data'];
 
+        $this->assertSame(3, $data['total_warga_aktif']);
+        $this->assertSame(1, $data['total_warga_nonaktif']);
         $this->assertSame(2, $data['total_pengumuman_menunggu_persetujuan']);
         $this->assertCount(1, $data['pengumuman_terbaru']);
     }

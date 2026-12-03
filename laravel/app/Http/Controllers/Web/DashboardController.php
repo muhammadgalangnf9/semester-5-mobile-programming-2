@@ -28,8 +28,8 @@ class DashboardController extends Controller
             $sapaan = 'Selamat malam';
         }
 
-        // ID role Warga dan Warga Biasa.
-        $roleWarga = [2, 3];
+        // ID role Ketua RT dan seluruh role warga.
+        $roleWarga = [1, 2, 3, 4];
 
         // Jumlah warga aktif.
         $totalWargaAktif = Pengguna::whereIn('role_id', $roleWarga)

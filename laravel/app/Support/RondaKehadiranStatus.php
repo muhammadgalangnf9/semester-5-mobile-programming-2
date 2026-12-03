@@ -44,7 +44,7 @@ class RondaKehadiranStatus
             $tanggal
         );
 
-        return $sekarang->gte($waktuSelesai->addMinute())
+        return $sekarang->gte($waktuSelesai)
             ? 'tidak_hadir'
             : 'belum_hadir';
     }

@@ -21,6 +21,7 @@ class KelolaWargaApiController extends Controller
     private function daftarRoleWarga(): array
     {
         return [
+            self::ROLE_KETUA_RT_ID,
             self::ROLE_WARGA_ID,
             self::ROLE_WARGA_BIASA_ID,
             self::ROLE_WARGA_IURAN_ID,
